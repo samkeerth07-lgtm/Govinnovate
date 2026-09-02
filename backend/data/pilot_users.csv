@@ -1,0 +1,3 @@
+pilot_id,email,password,name,role
+PILOT001,pilot1@govinnovate.demo,Pilot@12345,Pilot Coordinator 1,pilot
+PILOT002,pilot2@govinnovate.demo,Pilot@67890,Pilot Coordinator 2,pilot
