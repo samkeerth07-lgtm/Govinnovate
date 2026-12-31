@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 const S = {
   page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
   card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
-  button: (background: string, color: string) => ({ background: background === "#5B4DFF" ? "#0F4C5C" : background, color, border: background === "#F3F4F6" ? "1px solid var(--gi-border-strong)" : "none", borderRadius: 6, padding: "8px 14px", fontSize: 12.5, fontWeight: 500, cursor: "pointer" } as React.CSSProperties),
+  button: (background: string, color: string) => ({ background: background === "#2563EB" ? "#2563EB" : background, color, border: background === "#F3F4F6" ? "1px solid var(--gi-border-strong)" : "none", borderRadius: 6, padding: "8px 14px", fontSize: 12.5, fontWeight: 500, cursor: "pointer" } as React.CSSProperties),
 };
 
 type Pilot = { id: number; challenge_id: number; startup_id: number; challenge_title: string; startup_name: string; location: string; start_date: string; end_date: string; days_remaining: number; status: string; current_stage: string; kpi_health: string; issues_flagged: number; progress_percentage: number; evaluation_available: boolean };
@@ -62,7 +62,7 @@ export default function Pilots({ onNavigate, onSelectPilot }: Props) {
                   <div style={{ fontSize: 17, fontWeight: 800, color: "#111827" }}>{pilot.startup_name || plan?.startup.startup_name || "Loading startup..."}</div>
                   <div style={{ fontSize: 13, color: "#6B7280", marginTop: 4 }}>{pilot.challenge_title || plan?.challenge.title || "Loading challenge..."}</div>
                 </div>
-                <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: pilot.status === "COMPLETED" ? "#047857" : "#5B4DFF", background: pilot.status === "COMPLETED" ? "#ECFDF5" : "#EEF0FF", padding: "5px 9px", borderRadius: 99 }}>{pilot.status}</span>
+                <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: pilot.status === "COMPLETED" ? "#047857" : "#2563EB", background: pilot.status === "COMPLETED" ? "#ECFDF5" : "#EFF6FF", padding: "5px 9px", borderRadius: 99 }}>{pilot.status}</span>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, fontSize: 12 }}>
@@ -73,12 +73,12 @@ export default function Pilots({ onNavigate, onSelectPilot }: Props) {
               </div>
 
               <div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B7280", marginBottom: 7 }}><span>{pilot.current_stage}</span><strong style={{ color: "#5B4DFF" }}>{Math.round(pilot.progress_percentage)}%</strong></div>
-                <div style={{ height: 8, background: "#E5E7EB", borderRadius: 99, overflow: "hidden" }}><div style={{ width: `${Math.min(100, pilot.progress_percentage)}%`, height: "100%", background: "#5B4DFF", borderRadius: 99 }} /></div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#6B7280", marginBottom: 7 }}><span>{pilot.current_stage}</span><strong style={{ color: "#2563EB" }}>{Math.round(pilot.progress_percentage)}%</strong></div>
+                <div style={{ height: 8, background: "#E5E7EB", borderRadius: 99, overflow: "hidden" }}><div style={{ width: `${Math.min(100, pilot.progress_percentage)}%`, height: "100%", background: "#2563EB", borderRadius: 99 }} /></div>
               </div>
 
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: "auto" }}>
-                <button onClick={() => openPilot(pilot.id)} style={S.button("#5B4DFF", "#fff")}>View Pilot Dashboard</button>
+                <button onClick={() => openPilot(pilot.id)} style={S.button("#2563EB", "#fff")}>View Pilot Dashboard</button>
                 {pilot.evaluation_available && <button onClick={() => openPilot(pilot.id, "evaluation-scale")} style={S.button("#F3F4F6", "#374151")}>View Evaluation</button>}
               </div>
             </article>

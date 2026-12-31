@@ -49,10 +49,10 @@ type DashboardActivity = {
 };
 
 function statusTagStyle(status: string): React.CSSProperties {
-  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#92400E", borderColor: "#FDE68A" };
-  if (status === "COMPLETED") return { background: "#F0FDF4", color: "#166534", borderColor: "#BBF7D0" };
-  if (status === "PUBLISHED") return { background: "#EBF3F5", color: "#0F4C5C", borderColor: "#C5DDE2" };
-  return { background: "#F2F2EE", color: "#52524E", borderColor: "#E4E4E0" };
+  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#B45309", borderColor: "#FDE68A" };
+  if (status === "COMPLETED") return { background: "#ECFDF5", color: "#047857", borderColor: "#A7F3D0" };
+  if (status === "PUBLISHED") return { background: "#EFF6FF", color: "#1D4ED8", borderColor: "#BFDBFE" };
+  return { background: "#F1F5F9", color: "#475569", borderColor: "#E2E8F0" };
 }
 
 export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot, userName = "Officer" }: Props) {
@@ -118,7 +118,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
     return (
       <div className="gi-page" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div className="gi-panel" style={{ textAlign: "center", padding: 32, maxWidth: 420 }}>
-          <p style={{ fontSize: 14, color: "#52524E", marginBottom: 16 }}>{error}</p>
+          <p style={{ fontSize: 14, color: "#475569", marginBottom: 16 }}>{error}</p>
           <button onClick={() => window.location.reload()} className="gi-btn-primary">
             Retry
           </button>
@@ -159,10 +159,10 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", paddingBottom: 20, borderBottom: "1px solid var(--gi-border)", marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#141413", margin: 0 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#0F172A", margin: 0 }}>
             Overview
           </h1>
-          <p style={{ fontSize: 13.5, color: "#52524E", margin: "4px 0 0" }}>
+          <p style={{ fontSize: 13.5, color: "#475569", margin: "4px 0 0" }}>
             Signed in as {userName}. Monitor active challenges, pilot telemetry, and procurement reviews.
           </p>
         </div>
@@ -196,18 +196,18 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
               cursor: "pointer",
               transition: "background-color 0.14s ease",
             }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FAFAF8"; }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F8FAFC"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FFFFFF"; }}
           >
-            <div style={{ fontSize: 12, fontWeight: 500, color: "#52524E", marginBottom: 8 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: "#475569", marginBottom: 8 }}>
               {metric.label}
             </div>
-            <div className="gi-mono" style={{ fontSize: 28, fontWeight: 600, color: "#141413", lineHeight: 1.1, marginBottom: 6 }}>
+            <div className="gi-mono" style={{ fontSize: 28, fontWeight: 600, color: "#0F172A", lineHeight: 1.1, marginBottom: 6 }}>
               {loading ? "—" : metric.value}
             </div>
-            <div style={{ fontSize: 11.5, color: "#787873", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ fontSize: 11.5, color: "#64748B", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>{metric.meta}</span>
-              <span style={{ color: "#0F4C5C", fontWeight: 600 }}>→</span>
+              <span style={{ color: "#2563EB", fontWeight: 600 }}>→</span>
             </div>
           </button>
         ))}
@@ -219,20 +219,20 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
         <section className="gi-panel" style={{ overflow: "hidden" }}>
           <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--gi-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Active Challenges</h2>
-              <p style={{ fontSize: 12, color: "#787873", margin: "2px 0 0" }}>Published and pilot-active public initiatives</p>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#0F172A", margin: 0 }}>Active Challenges</h2>
+              <p style={{ fontSize: 12, color: "#64748B", margin: "2px 0 0" }}>Published and pilot-active public initiatives</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate("challenges")}
-              style={{ fontSize: 12.5, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+              style={{ fontSize: 12.5, color: "#2563EB", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
             >
               All challenges →
             </button>
           </div>
 
           {latestChallenges.length === 0 ? (
-            <div style={{ padding: "36px 20px", color: "#787873", fontSize: 13, textAlign: "center" }}>
+            <div style={{ padding: "36px 20px", color: "#64748B", fontSize: 13, textAlign: "center" }}>
               No active challenges yet. Create a challenge to begin startup matching.
             </div>
           ) : (
@@ -260,19 +260,19 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                     }}
                     style={{
                       padding: "14px 20px",
-                      borderBottom: idx < latestChallenges.length - 1 ? "1px solid #EFEFEA" : "none",
+                      borderBottom: idx < latestChallenges.length - 1 ? "1px solid #F1F5F9" : "none",
                       cursor: "pointer",
                       transition: "background-color 0.12s ease",
                     }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FAFAF8"; }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F8FAFC"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FFFFFF"; }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: "#141413", marginBottom: 3 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: "#0F172A", marginBottom: 3 }}>
                           {challenge.title}
                         </div>
-                        <div style={{ fontSize: 12.5, color: "#52524E" }}>
+                        <div style={{ fontSize: 12.5, color: "#475569" }}>
                           {challenge.department} · {challenge.location}
                         </div>
                       </div>
@@ -282,24 +282,24 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginTop: 10, flexWrap: "wrap" }}>
-                      <div className="gi-mono" style={{ fontSize: 12, color: "#52524E", display: "flex", gap: 14 }}>
+                      <div className="gi-mono" style={{ fontSize: 12, color: "#475569", display: "flex", gap: 14 }}>
                         <span>{formatBudget(challenge.budget)}</span>
                         <span>{formatDuration(challenge.pilot_duration)}</span>
                       </div>
 
                       {pilotForChallenge?.status === "ACTIVE" ? (
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <span className="gi-mono" style={{ fontSize: 11.5, color: "#52524E" }}>
+                          <span className="gi-mono" style={{ fontSize: 11.5, color: "#475569" }}>
                             Day {pilotForChallenge.current_day}/{totalDays}
                           </span>
-                          <div style={{ width: 80, height: 5, backgroundColor: "#E4E4E0", borderRadius: 2, overflow: "hidden" }}>
-                            <div style={{ height: "100%", backgroundColor: "#0F4C5C", width: `${pilotForChallenge.progress_percentage}%` }} />
+                          <div style={{ width: 80, height: 5, backgroundColor: "#E2E8F0", borderRadius: 2, overflow: "hidden" }}>
+                            <div style={{ height: "100%", backgroundColor: "#2563EB", width: `${pilotForChallenge.progress_percentage}%` }} />
                           </div>
                         </div>
                       ) : pilotForChallenge?.status === "COMPLETED" ? (
-                        <span style={{ fontSize: 12, fontWeight: 500, color: "#166534" }}>Pilot completed</span>
+                        <span style={{ fontSize: 12, fontWeight: 500, color: "#047857" }}>Pilot completed</span>
                       ) : (
-                        <span style={{ fontSize: 12, color: "#787873" }}>Awaiting pilot launch</span>
+                        <span style={{ fontSize: 12, color: "#64748B" }}>Awaiting pilot launch</span>
                       )}
                     </div>
                   </div>
@@ -313,21 +313,21 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <section className="gi-panel" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Pilot Portfolio</h2>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#0F172A", margin: 0 }}>Pilot Portfolio</h2>
               <button
                 type="button"
                 onClick={() => onNavigate("pilots")}
-                style={{ fontSize: 12, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+                style={{ fontSize: 12, color: "#2563EB", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
               >
                 View pilots →
               </button>
             </div>
 
             {totalPilots === 0 ? (
-              <div style={{ fontSize: 13, color: "#787873" }}>No pilots recorded yet.</div>
+              <div style={{ fontSize: 13, color: "#64748B" }}>No pilots recorded yet.</div>
             ) : (
               <>
-                <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden", background: "#EFEFEA", marginBottom: 14 }}>
+                <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden", background: "#F1F5F9", marginBottom: 14 }}>
                   {pilotStatusCounts.map((item) => item.count > 0 ? (
                     <div
                       key={item.key}
@@ -354,14 +354,14 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                         cursor: "pointer",
                         fontSize: 13,
                       }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F2F2EE"; }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F1F5F9"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
                     >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#141413" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#0F172A" }}>
                         <span style={{ width: 8, height: 8, borderRadius: 2, background: item.color }} />
                         {item.label}
                       </span>
-                      <span className="gi-mono" style={{ fontWeight: 600, color: "#141413" }}>{item.count}</span>
+                      <span className="gi-mono" style={{ fontWeight: 600, color: "#0F172A" }}>{item.count}</span>
                     </button>
                   ))}
                 </div>
@@ -371,17 +371,17 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
 
           <section className="gi-panel" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Recent Activity</h2>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#0F172A", margin: 0 }}>Recent Activity</h2>
               <button
                 type="button"
                 onClick={() => onNavigate("settings")}
-                style={{ fontSize: 12, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+                style={{ fontSize: 12, color: "#2563EB", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
               >
                 Audit log →
               </button>
             </div>
             {activities.length === 0 ? (
-              <div style={{ color: "#787873", fontSize: 13 }}>No recent activity recorded.</div>
+              <div style={{ color: "#64748B", fontSize: 13 }}>No recent activity recorded.</div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {activities.slice(0, 5).map((activity, idx) => (
@@ -402,13 +402,13 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                       textAlign: "left",
                       padding: "9px 4px",
                       border: 0,
-                      borderBottom: idx < Math.min(activities.length, 5) - 1 ? "1px solid #EFEFEA" : "none",
+                      borderBottom: idx < Math.min(activities.length, 5) - 1 ? "1px solid #F1F5F9" : "none",
                       background: "transparent",
                       cursor: activity.pilot_id || activity.challenge_id ? "pointer" : "default",
                     }}
                   >
-                    <div style={{ fontSize: 12.5, fontWeight: 500, color: "#141413" }}>{activity.message}</div>
-                    <div className="gi-mono" style={{ fontSize: 11, color: "#787873", marginTop: 2 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 500, color: "#0F172A" }}>{activity.message}</div>
+                    <div className="gi-mono" style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
                       {new Date(activity.created_at).toLocaleString("en-IN")}
                     </div>
                   </button>
@@ -420,7 +420,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
       </div>
 
       {/* Footer */}
-      <div style={{ paddingTop: 16, borderTop: "1px solid var(--gi-border)", color: "#787873", fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+      <div style={{ paddingTop: 16, borderTop: "1px solid var(--gi-border)", color: "#64748B", fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <span>GOVINNOVATE • Public-Sector Innovation & Pilot Operations</span>
         <span>Decision support only; government officials retain final procurement authority.</span>
       </div>

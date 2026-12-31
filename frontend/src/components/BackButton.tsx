@@ -15,7 +15,7 @@ export default function BackButton({ onNavigate, screen }: Props) {
         marginBottom: 14,
         border: "none",
         background: "transparent",
-        color: "#52524E",
+        color: "#475569",
         fontSize: 12.5,
         fontWeight: 500,
         cursor: "pointer",

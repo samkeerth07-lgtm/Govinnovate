@@ -59,7 +59,7 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
         <div style={{ textAlign: "center", marginBottom: 40 }}>
           <div style={{
             width: 80, height: 80, borderRadius: "50%",
-            background: "linear-gradient(135deg, #5B4DFF, #8B7FFF)",
+            background: "linear-gradient(135deg, #2563EB, #3B82F6)",
             display: "flex", alignItems: "center", justifyContent: "center",
             margin: "0 auto 20px",
             boxShadow: "0 8px 24px rgba(91,77,255,0.3)",
@@ -74,7 +74,7 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
                 {challenge.ai_generated ? "AI-Powered Analysis" : "Deterministic Fallback Analysis"}
               </span>
               {matchingEngine && (
-                <span style={{ fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 99, background: "#EEF0FF", color: "#5B4DFF", border: "1px solid #C7C0FF" }}>
+                <span style={{ fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 99, background: "#EFF6FF", color: "#2563EB", border: "1px solid #BFDBFE" }}>
                   {matchingEngine}
                 </span>
               )}
@@ -94,21 +94,21 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <div style={{
                     width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
-                    background: done ? "#10B981" : active ? "#EEF0FF" : "#F3F4F6",
-                    border: active ? "2px solid #5B4DFF" : "none",
+                    background: done ? "#10B981" : active ? "#EFF6FF" : "#F3F4F6",
+                    border: active ? "2px solid #2563EB" : "none",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}>
                     {done ? (
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
                     ) : active ? (
-                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#5B4DFF", animation: "ai-processing-pulse 0.9s ease-in-out infinite" }}/>
+                      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#2563EB", animation: "ai-processing-pulse 0.9s ease-in-out infinite" }}/>
                     ) : null}
                   </div>
-                  <span style={{ fontSize: 13, color: done ? "#374151" : active ? "#5B4DFF" : "#9CA3AF", fontWeight: active ? 600 : 400 }}>
+                  <span style={{ fontSize: 13, color: done ? "#374151" : active ? "#2563EB" : "#9CA3AF", fontWeight: active ? 600 : 400 }}>
                     {t.label}
                   </span>
                   {active && (
-                    <span style={{ marginLeft: "auto", fontSize: 11, background: "#EEF0FF", color: "#5B4DFF", padding: "2px 8px", borderRadius: 99, fontWeight: 600 }}>
+                    <span style={{ marginLeft: "auto", fontSize: 11, background: "#EFF6FF", color: "#2563EB", padding: "2px 8px", borderRadius: 99, fontWeight: 600 }}>
                       Running...
                     </span>
                   )}
@@ -123,31 +123,31 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
             {/* Brain SVG illustration */}
             <div style={{
               width: 160, height: 160,
-              background: "radial-gradient(circle at 40% 40%, #EEF0FF, #F5F3FF)",
+              background: "radial-gradient(circle at 40% 40%, #EFF6FF, #DBEAFE)",
               borderRadius: "50%",
               display: "flex", alignItems: "center", justifyContent: "center",
               marginBottom: 28,
               position: "relative",
             }}>
               <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-                <ellipse cx="40" cy="40" rx="32" ry="28" fill="#EEF0FF" stroke="#C7C0FF" strokeWidth="2"/>
-                <path d="M25 30 Q30 20 40 22 Q50 20 55 30" stroke="#5B4DFF" strokeWidth="2" fill="none" strokeLinecap="round"/>
+                <ellipse cx="40" cy="40" rx="32" ry="28" fill="#EFF6FF" stroke="#BFDBFE" strokeWidth="2"/>
+                <path d="M25 30 Q30 20 40 22 Q50 20 55 30" stroke="#2563EB" strokeWidth="2" fill="none" strokeLinecap="round"/>
                 <path d="M20 40 Q22 32 28 34 Q26 42 28 48 Q22 46 20 40Z" fill="#D4D0FF"/>
                 <path d="M60 40 Q58 32 52 34 Q54 42 52 48 Q58 46 60 40Z" fill="#D4D0FF"/>
-                <path d="M28 34 Q30 38 32 36 Q34 32 38 35 Q42 38 44 34 Q48 30 52 34" stroke="#5B4DFF" strokeWidth="1.5" fill="none"/>
-                <path d="M28 48 Q32 52 38 50 Q44 48 52 48" stroke="#5B4DFF" strokeWidth="1.5" fill="none"/>
-                <circle cx="40" cy="40" r="3" fill="#5B4DFF"/>
-                <circle cx="32" cy="38" r="2" fill="#8B7FFF"/>
-                <circle cx="48" cy="38" r="2" fill="#8B7FFF"/>
-                <circle cx="36" cy="46" r="1.5" fill="#5B4DFF" opacity="0.6"/>
-                <circle cx="44" cy="46" r="1.5" fill="#5B4DFF" opacity="0.6"/>
+                <path d="M28 34 Q30 38 32 36 Q34 32 38 35 Q42 38 44 34 Q48 30 52 34" stroke="#2563EB" strokeWidth="1.5" fill="none"/>
+                <path d="M28 48 Q32 52 38 50 Q44 48 52 48" stroke="#2563EB" strokeWidth="1.5" fill="none"/>
+                <circle cx="40" cy="40" r="3" fill="#2563EB"/>
+                <circle cx="32" cy="38" r="2" fill="#3B82F6"/>
+                <circle cx="48" cy="38" r="2" fill="#3B82F6"/>
+                <circle cx="36" cy="46" r="1.5" fill="#2563EB" opacity="0.6"/>
+                <circle cx="44" cy="46" r="1.5" fill="#2563EB" opacity="0.6"/>
               </svg>
               {/* Orbit dots */}
               {[0, 60, 120, 180, 240, 300].map((deg, i) => (
                 <div key={i} style={{
                   position: "absolute",
                   width: 8, height: 8, borderRadius: "50%",
-                  background: i % 2 === 0 ? "#5B4DFF" : "#8B7FFF",
+                  background: i % 2 === 0 ? "#2563EB" : "#3B82F6",
                   opacity: 0.6 + (i * 0.05),
                   top: "50%", left: "50%",
                   transform: `rotate(${deg}deg) translateX(72px) translateY(-50%)`,
@@ -158,12 +158,12 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
             <div style={{ width: "100%", marginBottom: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ fontSize: 13, color: "#374151", fontWeight: 600 }}>Overall Progress</span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: "#5B4DFF" }}>{tasks.length ? `${Math.round(processingStep / tasks.length * 100)}%` : "0%"}</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: "#2563EB" }}>{tasks.length ? `${Math.round(processingStep / tasks.length * 100)}%` : "0%"}</span>
               </div>
               <div style={{ height: 10, background: "#E5E7EB", borderRadius: 5, overflow: "hidden" }}>
                 <div style={{
                   width: `${tasks.length ? processingStep / tasks.length * 100 : 0}%`, height: "100%",
-                  background: "linear-gradient(90deg, #5B4DFF, #8B7FFF)",
+                  background: "linear-gradient(90deg, #2563EB, #3B82F6)",
                   borderRadius: 5,
                   transition: "width 0.5s ease",
                 }}/>
@@ -183,7 +183,7 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
             { label: "KPIs Generated", value: processingComplete ? String(challenge?.kpis.length ?? 0) : "..." },
           ].map((s) => (
             <div key={s.label} style={{ ...S.card, padding: "16px 20px", textAlign: "center" }}>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "#5B4DFF", marginBottom: 4 }}>{s.value}</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: "#2563EB", marginBottom: 4 }}>{s.value}</div>
               <div style={{ fontSize: 12, color: "#6B7280" }}>{s.label}</div>
             </div>
           ))}
@@ -191,7 +191,7 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
 
         <div style={{ textAlign: "center", marginTop: 28 }}>
           <button disabled={!processingComplete} onClick={() => onNavigate("challenge-output")} style={{
-            background: processingComplete ? "#5B4DFF" : "#D1D5DB", color: "#fff", border: "none", borderRadius: 8,
+            background: processingComplete ? "#2563EB" : "#D1D5DB", color: "#fff", border: "none", borderRadius: 8,
             padding: "12px 32px", fontSize: 14, fontWeight: 700, cursor: processingComplete ? "pointer" : "not-allowed", fontFamily: "'Inter', sans-serif",
           }}>
             {processingComplete ? "View Challenge Output →" : "Processing..."}

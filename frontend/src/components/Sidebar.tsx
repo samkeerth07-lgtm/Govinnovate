@@ -69,10 +69,10 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
     <>
       <header className="gi-mobile-bar">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 26, height: 26, borderRadius: 5, background: "#0F4C5C", color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700 }}>
+          <div style={{ width: 26, height: 26, borderRadius: 5, background: "#2563EB", color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700 }}>
             G
           </div>
-          <span style={{ fontSize: 14, fontWeight: 600, color: "#141413" }}>GOVINNOVATE</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: "#0F172A" }}>GOVINNOVATE</span>
         </div>
         <button
           type="button"
@@ -98,7 +98,7 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               width: 30,
               height: 30,
               borderRadius: 6,
-              background: "#0F4C5C",
+              background: "#2563EB",
               color: "#FFFFFF",
               display: "flex",
               alignItems: "center",
@@ -110,10 +110,10 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               G
             </div>
             <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: "#141413", letterSpacing: "-0.01em" }}>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A", letterSpacing: "-0.01em" }}>
                 GOVINNOVATE
               </div>
-              <div style={{ fontSize: 11, color: "#787873", fontWeight: 500 }}>
+              <div style={{ fontSize: 11, color: "#64748B", fontWeight: 500 }}>
                 Pilot Operations
               </div>
             </div>
@@ -134,15 +134,15 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               padding: "7px 10px",
               border: "1px solid var(--gi-border)",
               borderRadius: 6,
-              background: "#FFFFFF",
-              color: "#141413",
+              background: "#F8FAFC",
+              color: "#0F172A",
               cursor: "pointer",
               fontSize: 12.5,
               fontWeight: 500,
             }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <BellIcon size={14} color="#52524E" />
+              <BellIcon size={14} color="#475569" />
               Notifications
             </span>
             <span className="gi-mono" style={{
@@ -155,8 +155,8 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               justifyContent: "center",
               fontSize: 11,
               fontWeight: 600,
-              background: unreadCount ? "#FEF3C7" : "#F2F2EE",
-              color: unreadCount ? "#92400E" : "#787873",
+              background: unreadCount ? "#FEF3C7" : "#E2E8F0",
+              color: unreadCount ? "#92400E" : "#475569",
               border: unreadCount ? "1px solid #FDE68A" : "1px solid transparent",
             }}>
               {unreadCount}
@@ -187,16 +187,16 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
                     textAlign: "left",
                     padding: "10px 12px",
                     border: 0,
-                    borderBottom: "1px solid #F2F2EE",
+                    borderBottom: "1px solid #F1F5F9",
                     background: item.is_read ? "#FFFFFF" : "#FFFBEB",
                     cursor: "pointer",
                   }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: 600, color: "#141413" }}>{item.title}</div>
-                  <div style={{ marginTop: 2, fontSize: 11.5, color: "#52524E", lineHeight: 1.4 }}>{item.message}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: "#0F172A" }}>{item.title}</div>
+                  <div style={{ marginTop: 2, fontSize: 11.5, color: "#475569", lineHeight: 1.4 }}>{item.message}</div>
                 </button>
               )) : (
-                <div style={{ padding: 14, fontSize: 12, color: "#787873", textAlign: "center" }}>No notifications</div>
+                <div style={{ padding: 14, fontSize: 12, color: "#64748B", textAlign: "center" }}>No notifications</div>
               )}
             </div>
           )}
@@ -204,7 +204,7 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
 
         {/* Navigation */}
         <nav style={{ flex: 1, padding: "12px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ padding: "4px 8px 6px", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#787873" }}>
+          <div style={{ padding: "4px 8px 6px", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#64748B" }}>
             Workspace
           </div>
           {visibleItems.map((item) => {
@@ -224,10 +224,9 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
                   gap: 10,
                   padding: "8px 10px",
                   borderRadius: 6,
-                  border: isActive ? "1px solid #DCDCD6" : "1px solid transparent",
-                  background: isActive ? "#FFFFFF" : "transparent",
-                  boxShadow: isActive ? "0 1px 2px rgba(20, 20, 19, 0.04)" : "none",
-                  color: isActive ? "#0F4C5C" : "#52524E",
+                  border: isActive ? "1px solid #BFDBFE" : "1px solid transparent",
+                  background: isActive ? "#EFF6FF" : "transparent",
+                  color: isActive ? "#1D4ED8" : "#475569",
                   fontSize: 13.5,
                   fontWeight: isActive ? 600 : 500,
                   cursor: "pointer",
@@ -237,18 +236,18 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
                 }}
                 onMouseEnter={(e) => {
                   if (!isActive) {
-                    (e.currentTarget as HTMLElement).style.background = "#E8E8E3";
-                    (e.currentTarget as HTMLElement).style.color = "#141413";
+                    (e.currentTarget as HTMLElement).style.background = "#F1F5F9";
+                    (e.currentTarget as HTMLElement).style.color = "#0F172A";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!isActive) {
                     (e.currentTarget as HTMLElement).style.background = "transparent";
-                    (e.currentTarget as HTMLElement).style.color = "#52524E";
+                    (e.currentTarget as HTMLElement).style.color = "#475569";
                   }
                 }}
               >
-                <Icon size={16} color={isActive ? "#0F4C5C" : "#787873"} />
+                <Icon size={16} color={isActive ? "#2563EB" : "#64748B"} />
                 <span>{item.label}</span>
               </button>
             );
@@ -256,13 +255,13 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
         </nav>
 
         {/* User profile */}
-        <div style={{ padding: "12px 14px", borderTop: "1px solid var(--gi-border)", background: "#EBEBE6" }}>
+        <div style={{ padding: "12px 14px", borderTop: "1px solid var(--gi-border)", background: "#F8FAFC" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{
               width: 30,
               height: 30,
               borderRadius: 6,
-              background: "#1C1917",
+              background: "#0F172A",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -274,10 +273,10 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               {getInitials(userName)}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: "#141413", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: "#0F172A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {userName}
               </div>
-              <div style={{ fontSize: 11, color: "#787873" }}>
+              <div style={{ fontSize: 11, color: "#64748B" }}>
                 {role === "government" ? "Government Officer" : "Pilot Coordinator"}
               </div>
             </div>
@@ -287,7 +286,7 @@ export default function Sidebar({ currentScreen, onNavigate, role, userName, onL
               style={{
                 border: "1px solid var(--gi-border-strong)",
                 background: "#FFFFFF",
-                color: "#52524E",
+                color: "#475569",
                 borderRadius: 5,
                 padding: "4px 8px",
                 cursor: "pointer",

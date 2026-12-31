@@ -29,10 +29,10 @@ function canDiscover(status: string) {
 }
 
 function statusTagStyle(status: string): React.CSSProperties {
-  if (status === "COMPLETED") return { background: "#F0FDF4", color: "#166534", borderColor: "#BBF7D0" };
-  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#92400E", borderColor: "#FDE68A" };
-  if (status === "PUBLISHED") return { background: "#EBF3F5", color: "#0F4C5C", borderColor: "#C5DDE2" };
-  return { background: "#F2F2EE", color: "#52524E", borderColor: "#E4E4E0" };
+  if (status === "COMPLETED") return { background: "#ECFDF5", color: "#047857", borderColor: "#A7F3D0" };
+  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#B45309", borderColor: "#FDE68A" };
+  if (status === "PUBLISHED") return { background: "#EFF6FF", color: "#1D4ED8", borderColor: "#BFDBFE" };
+  return { background: "#F1F5F9", color: "#475569", borderColor: "#E2E8F0" };
 }
 
 export default function Challenges({ onNavigate, onSelectChallenge, initialStatusFilter = "ALL" }: Props) {
@@ -96,8 +96,8 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
       <BackButton onNavigate={onNavigate} screen="dashboard" />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, paddingBottom: 18, borderBottom: "1px solid var(--gi-border)", marginBottom: 20, flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#141413", margin: 0 }}>Challenges</h1>
-          <p style={{ fontSize: 13.5, color: "#52524E", margin: "4px 0 0" }}>Manage government problem statements, readiness approvals, and startup matching.</p>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#0F172A", margin: 0 }}>Challenges</h1>
+          <p style={{ fontSize: 13.5, color: "#475569", margin: "4px 0 0" }}>Manage government problem statements, readiness approvals, and startup matching.</p>
         </div>
         <button onClick={() => onNavigate("create-challenge")} className="gi-btn-primary">
           + New Challenge
@@ -106,7 +106,7 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
 
       {/* Filter Toolbar */}
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: 16 }}>
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", background: "#EFEFEA", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", background: "#F1F5F9", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
           {filters.map((filter) => (
             <button
               key={filter.value}
@@ -116,8 +116,8 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
                 borderRadius: 4,
                 border: "none",
                 background: statusFilter === filter.value ? "#FFFFFF" : "transparent",
-                boxShadow: statusFilter === filter.value ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                color: statusFilter === filter.value ? "#141413" : "#52524E",
+                boxShadow: statusFilter === filter.value ? "0 1px 2px rgba(15,23,42,0.06)" : "none",
+                color: statusFilter === filter.value ? "#0F172A" : "#475569",
                 fontSize: 12.5,
                 fontWeight: statusFilter === filter.value ? 600 : 500,
                 cursor: "pointer",
@@ -132,12 +132,12 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Filter by title, department, or city..."
           aria-label="Search challenges"
-          style={{ width: "min(100%, 280px)", padding: "7px 12px", border: "1px solid var(--gi-border-strong)", borderRadius: 6, fontSize: 13, color: "#141413", background: "#FFFFFF" }}
+          style={{ width: "min(100%, 280px)", padding: "7px 12px", border: "1px solid var(--gi-border-strong)", borderRadius: 6, fontSize: 13, color: "#0F172A", background: "#FFFFFF" }}
         />
       </div>
 
       {loading && (
-        <div className="gi-panel" style={{ padding: 28, color: "#787873", fontSize: 13 }}>
+        <div className="gi-panel" style={{ padding: 28, color: "#64748B", fontSize: 13 }}>
           Loading challenges...
         </div>
       )}
@@ -151,8 +151,8 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
 
       {!loading && !error && filteredChallenges.length === 0 && (
         <div className="gi-panel" style={{ padding: 40, textAlign: "center" }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: "#141413", marginBottom: 4 }}>No challenges match your filter</div>
-          <div style={{ fontSize: 13, color: "#787873" }}>Try clearing your search query or switching status tabs.</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: "#0F172A", marginBottom: 4 }}>No challenges match your filter</div>
+          <div style={{ fontSize: 13, color: "#64748B" }}>Try clearing your search query or switching status tabs.</div>
         </div>
       )}
 
@@ -163,7 +163,7 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
               key={challenge.id}
               style={{
                 padding: "16px 20px",
-                borderBottom: idx < filteredChallenges.length - 1 ? "1px solid #EFEFEA" : "none",
+                borderBottom: idx < filteredChallenges.length - 1 ? "1px solid #F1F5F9" : "none",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -173,10 +173,10 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
             >
               <div style={{ minWidth: 260, flex: 1 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-                  <h2 style={{ fontSize: 15, fontWeight: 600, color: "#141413", margin: 0 }}>{challenge.title}</h2>
+                  <h2 style={{ fontSize: 15, fontWeight: 600, color: "#0F172A", margin: 0 }}>{challenge.title}</h2>
                   <span className="gi-tag" style={statusTagStyle(challenge.status)}>{formatStatus(challenge.status)}</span>
                 </div>
-                <div style={{ fontSize: 12.5, color: "#52524E", display: "flex", gap: 14, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 12.5, color: "#475569", display: "flex", gap: 14, flexWrap: "wrap" }}>
                   <span>{challenge.department}</span>
                   <span>· {challenge.location}</span>
                   <span className="gi-mono">· ₹{(challenge.budget / 100000).toLocaleString("en-IN")}L</span>

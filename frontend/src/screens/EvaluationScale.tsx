@@ -100,7 +100,7 @@ export default function EvaluationScale({ onNavigate, pilotId }: Props) {
           <div style={{ ...S.card, padding: 28 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: "#111827", marginBottom: 18 }}>Score Breakdown</div>
             {[
-              { label: "KPI achievement", value: evaluation.kpi_achievement_score, color: "#5B4DFF" },
+              { label: "KPI achievement", value: evaluation.kpi_achievement_score, color: "#2563EB" },
               { label: "Milestone achievement", value: evaluation.milestone_achievement_score, color: "#10B981" },
               { label: "Data quality", value: evaluation.data_quality_score, color: "#F59E0B" },
               { label: "Operational performance", value: evaluation.operational_score, color: "#F97316" },
@@ -126,14 +126,14 @@ export default function EvaluationScale({ onNavigate, pilotId }: Props) {
           </div>
 
           {/* AI Summary */}
-          <div style={{ ...S.card, padding: 28, background: "#FAFAFE", borderColor: "#C7C0FF" }}>
+          <div style={{ ...S.card, padding: 28, background: "#F8FAFC", borderColor: "#BFDBFE" }}>
             <div style={{ display: "flex", gap: 10, marginBottom: 16, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: "#5B4DFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M12 2a10 10 0 1 0 10 10M12 8v4l3 3"/><circle cx="18" cy="6" r="3"/></svg>
                 </div>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#5B4DFF" }}>Evaluation Summary</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#2563EB" }}>Evaluation Summary</div>
                   <div style={{ fontSize: 12, color: "#6B7280" }}>
                     {evaluation.evaluation_mode === "ai" ? "AI-Assisted Evaluation + Quantitative Scoring" : "Rule-Based Evaluation Fallback (Deterministic Scoring)"}
                   </div>

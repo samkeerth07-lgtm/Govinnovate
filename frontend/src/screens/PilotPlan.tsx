@@ -43,7 +43,7 @@ export default function PilotPlan({ onNavigate, challengeId, startupId, onSelect
             <p style={{ fontSize: 14, color: "#6B7280", margin: "4px 0 0" }}>{startup?.startup_name || "Loading startup..."} × {challenge?.department || "Loading challenge..."}, {challenge?.location || ""}</p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <span style={{ fontSize: 12, background: "#EEF0FF", color: "#5B4DFF", padding: "6px 14px", borderRadius: 99, fontWeight: 700 }}>Draft</span>
+            <span style={{ fontSize: 12, background: "#EFF6FF", color: "#2563EB", padding: "6px 14px", borderRadius: 99, fontWeight: 700 }}>Draft</span>
           </div>
         </div>
       </div>
@@ -91,8 +91,8 @@ export default function PilotPlan({ onNavigate, challengeId, startupId, onSelect
                 <div key={k.id} style={{ padding: "14px 16px", border: "1px solid #E5E7EB", borderRadius: 10 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#111827", marginBottom: 6 }}>{k.name}</div>
                   <div style={{ fontSize: 11, color: "#6B7280", marginBottom: 2 }}>Baseline: {k.baseline === null || k.baseline === 0 ? "Not provided" : `${k.baseline}${formatKpiUnit(k.unit)}`}</div>
-                  <div style={{ fontSize: 12, color: "#5B4DFF", fontWeight: 600, marginBottom: 4 }}>Target: {k.target ?? "—"}{formatKpiUnit(k.unit)}</div>
-                  <span style={{ fontSize: 11, background: "#EEF0FF", color: "#5B4DFF", padding: "2px 8px", borderRadius: 99, fontWeight: 600 }}>{k.direction === "decrease" ? "Decrease" : "Increase"}</span>
+                  <div style={{ fontSize: 12, color: "#2563EB", fontWeight: 600, marginBottom: 4 }}>Target: {k.target ?? "—"}{formatKpiUnit(k.unit)}</div>
+                  <span style={{ fontSize: 11, background: "#EFF6FF", color: "#2563EB", padding: "2px 8px", borderRadius: 99, fontWeight: 600 }}>{k.direction === "decrease" ? "Decrease" : "Increase"}</span>
                 </div>
               ))}
             </div>
@@ -107,7 +107,7 @@ export default function PilotPlan({ onNavigate, challengeId, startupId, onSelect
 
             <div style={{ padding: "16px 24px", display: "flex", gap: 12 }}>
               <button onClick={() => onNavigate("startup-detail")} style={{ background: "#F3F4F6", color: "#374151", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>← Back</button>
-              <button onClick={launchPilot} disabled={launching || !startup} style={{ background: "#5B4DFF", color: "#fff", border: "none", borderRadius: 8, padding: "11px 28px", fontSize: 14, fontWeight: 700, cursor: launching ? "wait" : "pointer", fontFamily: "'Inter', sans-serif", display: "flex", alignItems: "center", gap: 8 }}>
+              <button onClick={launchPilot} disabled={launching || !startup} style={{ background: "#2563EB", color: "#fff", border: "none", borderRadius: 8, padding: "11px 28px", fontSize: 14, fontWeight: 700, cursor: launching ? "wait" : "pointer", fontFamily: "'Inter', sans-serif", display: "flex", alignItems: "center", gap: 8 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><polyline points="10 8 16 12 10 16"/></svg>
                 {launching ? "Launching..." : "Launch Pilot"}
               </button>
@@ -130,7 +130,7 @@ export default function PilotPlan({ onNavigate, challengeId, startupId, onSelect
             ].map((item) => (
               <div key={item.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #F9FAFB" }}>
                 <span style={{ fontSize: 12, color: "#6B7280" }}>{item.label}</span>
-                <span style={{ fontSize: 12, fontWeight: item.highlight ? 800 : 600, color: item.highlight ? "#5B4DFF" : "#374151" }}>{item.value}</span>
+                <span style={{ fontSize: 12, fontWeight: item.highlight ? 800 : 600, color: item.highlight ? "#2563EB" : "#374151" }}>{item.value}</span>
               </div>
             ))}
           </div>

@@ -133,7 +133,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
               </div>
             )}
           </div>
-          <div style={{ display: "flex", gap: 4, background: "#EFEFEA", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
+          <div style={{ display: "flex", gap: 4, background: "#F1F5F9", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
             <button
               type="button"
               onClick={() => {
@@ -146,7 +146,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                 border: "none",
                 background: !viewDirectory ? "#FFFFFF" : "transparent",
                 boxShadow: !viewDirectory ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                color: !viewDirectory ? "#141413" : "#52524E",
+                color: !viewDirectory ? "#0F172A" : "#475569",
                 fontSize: 12.5,
                 fontWeight: !viewDirectory ? 600 : 500,
                 cursor: "pointer",
@@ -166,7 +166,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                 border: "none",
                 background: viewDirectory ? "#FFFFFF" : "transparent",
                 boxShadow: viewDirectory ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
-                color: viewDirectory ? "#141413" : "#52524E",
+                color: viewDirectory ? "#0F172A" : "#475569",
                 fontSize: 12.5,
                 fontWeight: viewDirectory ? 600 : 500,
                 cursor: "pointer",
@@ -206,7 +206,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                     <div style={{ fontSize: 12, color: "#374151", lineHeight: 1.5 }}>{startup.description.slice(0, 110)}{startup.description.length > 110 ? "..." : ""}</div>
                     <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto", fontSize: 11, color: "#6B7280" }}>
                       <span>{startup.funding_stage}</span>
-                      <span style={{ color: "#5B4DFF", fontWeight: 700 }}>View Profile →</span>
+                      <span style={{ color: "#2563EB", fontWeight: 700 }}>View Profile →</span>
                     </div>
                   </article>
                 ))}
@@ -232,7 +232,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
           <div style={{ fontSize: 16, fontWeight: 700, color: "#111827", marginBottom: 8 }}>{challenge?.status === "DRAFT" ? "Challenge is not launched" : "No challenge launched yet"}</div>
           <div style={{ fontSize: 14, color: "#6B7280", lineHeight: 1.6, marginBottom: 20 }}>{challenge?.status === "DRAFT" ? "Complete readiness checks and publish the challenge to see matched startups." : "Publish a challenge to see startups matched to your specific requirements, or browse the full directory."}</div>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-            <button onClick={() => onNavigate(challenge?.status === "DRAFT" ? "challenge-output" : "create-challenge")} style={{ background: "#5B4DFF", color: "#fff", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>{challenge?.status === "DRAFT" ? "Review Challenge" : "Create a Challenge"}</button>
+            <button onClick={() => onNavigate(challenge?.status === "DRAFT" ? "challenge-output" : "create-challenge")} style={{ background: "#2563EB", color: "#fff", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>{challenge?.status === "DRAFT" ? "Review Challenge" : "Create a Challenge"}</button>
             <button onClick={() => { setViewDirectory(true); onNavigate("startup-discovery", { directoryMode: true }); }} style={{ background: "#F3F4F6", color: "#374151", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>Browse Full Directory</button>
           </div>
         </div>
@@ -286,12 +286,12 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
               </defs>
               <rect width="100%" height="100%" fill="url(#grid)"/>
 
-              <circle cx="340" cy="220" r="42" fill="#EEF0FF" stroke="#5B4DFF" strokeWidth="2" strokeDasharray="4 2"/>
-              <text x="340" y="216" textAnchor="middle" fontSize="10" fontWeight="700" fill="#5B4DFF" fontFamily="Inter">{(matchData?.problem_domain[0] || "Selected").slice(0, 16)}</text>
-              <text x="340" y="230" textAnchor="middle" fontSize="10" fontWeight="700" fill="#5B4DFF" fontFamily="Inter">Challenge</text>
+              <circle cx="340" cy="220" r="42" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" strokeDasharray="4 2"/>
+              <text x="340" y="216" textAnchor="middle" fontSize="10" fontWeight="700" fill="#2563EB" fontFamily="Inter">{(matchData?.problem_domain[0] || "Selected").slice(0, 16)}</text>
+              <text x="340" y="230" textAnchor="middle" fontSize="10" fontWeight="700" fill="#2563EB" fontFamily="Inter">Challenge</text>
 
               {graphStartups.map((s) => (
-                <line key={s.name} x1={340} y1={220} x2={s.x} y2={s.y} stroke="#C7C0FF" strokeWidth="1.5"/>
+                <line key={s.name} x1={340} y1={220} x2={s.x} y2={s.y} stroke="#BFDBFE" strokeWidth="1.5"/>
               ))}
 
               {graphStartups.map((s) => (
@@ -321,7 +321,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
               <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#10B981" }}/> Score 85+
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B7280" }}>
-              <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#5B4DFF" }}/> Score 80-84
+              <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#2563EB" }}/> Score 80-84
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B7280" }}>
               <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#F59E0B" }}/> Score 60-79
@@ -339,7 +339,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
 
             <div style={{ marginBottom: 14 }}>
               <label style={{ fontSize: 12, fontWeight: 600, color: "#374151", display: "block", marginBottom: 6 }}>Minimum Match Score: {minimumScore}%</label>
-              <input type="range" min={0} max={100} step={1} value={minimumScore} onChange={(event) => setMinimumScore(Math.max(0, Math.min(100, Number(event.target.value))))} style={{ width: "100%", accentColor: "#5B4DFF" }}/>
+              <input type="range" min={0} max={100} step={1} value={minimumScore} onChange={(event) => setMinimumScore(Math.max(0, Math.min(100, Number(event.target.value))))} style={{ width: "100%", accentColor: "#2563EB" }}/>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#9CA3AF" }}>
                 <span>0%</span><span>{minimumScore}%+</span><span>100%</span>
               </div>

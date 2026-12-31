@@ -99,7 +99,7 @@ export default function ReadinessCheck({ onNavigate, challengeId }: Props) {
             );
           })}
 
-          <div style={{ paddingTop: 20, borderTop: "1px solid #E4E4E0", display: "flex", gap: 10 }}>
+          <div style={{ paddingTop: 20, borderTop: "1px solid #E2E8F0", display: "flex", gap: 10 }}>
             <button onClick={() => onNavigate("challenge-output")} className="gi-btn-secondary">
               ← Back
             </button>
