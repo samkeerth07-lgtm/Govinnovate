@@ -18,10 +18,18 @@ function formatKpiUnit(unit: string) {
 }
 
 export default function ChallengeOutput({ onNavigate, challengeId }: Props) {
-  const [challenge, setChallenge] = useState<{ title: string; department: string; location: string; problem_description: string; objectives: string; expected_outcome: string; budget: number; pilot_duration: number; kpis: { id: number; name: string; baseline: number | null; target: number | null; unit: string; direction: string }[] } | null>(null);
+  const [challenge, setChallenge] = useState<{ title: string; department: string; location: string; problem_description: string; objectives: string; expected_outcome: string; budget: number; pilot_duration: number; ai_generated?: boolean; kpis: { id: number; name: string; baseline: number | null; target: number | null; unit: string; direction: string }[] } | null>(null);
   const [matchData, setMatchData] = useState<MatchResponse | null>(null);
   const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState("");
+  const cachedAnalysis = (() => {
+    try {
+      const raw = sessionStorage.getItem(`govinnovate.analysis.${challengeId}`);
+      return raw ? (JSON.parse(raw) as { mode?: string; label?: string; fallback_reason?: string | null }) : null;
+    } catch {
+      return null;
+    }
+  })();
   useEffect(() => {
     Promise.all([
       api<typeof challenge>(`/api/challenges/${challengeId}`),
@@ -36,8 +44,13 @@ export default function ChallengeOutput({ onNavigate, challengeId }: Props) {
     setRegenerating(true);
     setError("");
     try {
-      const analysis = await api<{ objectives?: string[]; suggested_kpis: { name: string; description?: string; direction?: string; unit?: string; baseline?: number | null; target?: number | null; measurement_method?: string; time_period?: string; approved?: boolean }[] }>("/api/challenges/analyze", { method: "POST", body: JSON.stringify(challenge) });
-      await api(`/api/challenges/${challengeId}`, { method: "PUT", body: JSON.stringify({ ...challenge, objectives: (analysis.objectives || []).join(" "), kpis: analysis.suggested_kpis, ai_generated: true }) });
+      const analysis = await api<{ ai_generated?: boolean; analysis_mode?: string; analysis_label?: string; fallback_reason?: string | null; objectives?: string[]; suggested_kpis: { name: string; description?: string; direction?: string; unit?: string; baseline?: number | null; target?: number | null; measurement_method?: string; time_period?: string; approved?: boolean }[] }>("/api/challenges/analyze", { method: "POST", body: JSON.stringify(challenge) });
+      await api(`/api/challenges/${challengeId}`, { method: "PUT", body: JSON.stringify({ ...challenge, objectives: (analysis.objectives || []).join(" "), kpis: analysis.suggested_kpis, ai_generated: Boolean(analysis.ai_generated) }) });
+      sessionStorage.setItem(`govinnovate.analysis.${challengeId}`, JSON.stringify({
+        mode: analysis.analysis_mode || (analysis.ai_generated ? "ai" : "fallback"),
+        label: analysis.analysis_label || (analysis.ai_generated ? "AI-Powered Analysis" : "Deterministic Fallback Analysis"),
+        fallback_reason: analysis.fallback_reason || null,
+      }));
       onNavigate("ai-processing");
     } catch {
       setError("Challenge could not be regenerated.");
@@ -55,8 +68,14 @@ export default function ChallengeOutput({ onNavigate, challengeId }: Props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 700, color: "#111827", margin: "0 0 4px" }}>Challenge Generated</h1>
-            <p style={{ fontSize: 14, color: "#6B7280", margin: 0 }}>AI has crafted your innovation challenge. Review and proceed.</p>
+            <p style={{ fontSize: 14, color: "#6B7280", margin: 0 }}>Review the generated challenge structure and KPIs before readiness checks.</p>
           </div>
+          {challenge && (
+            <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 12px", borderRadius: 99, background: challenge.ai_generated ? "#ECFDF5" : "#FFFBEB", color: challenge.ai_generated ? "#047857" : "#B45309", border: `1px solid ${challenge.ai_generated ? "#A7F3D0" : "#FDE68A"}` }}>
+              {challenge.ai_generated ? "AI-Powered Analysis" : cachedAnalysis?.label || "Deterministic Fallback Analysis"}
+              {!challenge.ai_generated && cachedAnalysis?.fallback_reason ? ` (${cachedAnalysis.fallback_reason.replaceAll("_", " ")})` : ""}
+            </span>
+          )}
         </div>
       </div>
 

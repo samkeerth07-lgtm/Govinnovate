@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: govinnovate-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: govinnovate-demo-db
+          property: connectionString
+      - key: GOVINNOVATE_AUTH_SECRET
+        generateValue: true
+      - key: GOVINNOVATE_DEMO_ENABLED
+        value: "true"
+      - key: GOVINNOVATE_ALLOW_FILE_CREDENTIALS
+        value: "false"
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: govinnovate-frontend
+          property: host
+
+  - type: web
+    name: govinnovate-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: govinnovate-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: govinnovate-demo-db
+    databaseName: govinnovate_demo
+    user: govinnovate

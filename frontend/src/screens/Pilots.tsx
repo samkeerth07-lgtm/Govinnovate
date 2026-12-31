@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Screen } from "../App";
+import type { NavigateOptions, Screen } from "../App";
 import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
@@ -13,7 +13,7 @@ type Pilot = { id: number; challenge_id: number; startup_id: number; challenge_t
 type PilotPlan = { pilot: { current_day: number; days_remaining: number; progress_percentage: number; milestones_completed: number; total_milestones: number; issues_flagged: number }; challenge: { title: string; department: string; location: string }; startup: { startup_name: string } };
 type PilotRow = Pilot & { plan?: PilotPlan };
 
-interface Props { onNavigate: (screen: Screen) => void; onSelectPilot: (pilotId: number) => void; }
+interface Props { onNavigate: (screen: Screen, options?: NavigateOptions) => void; onSelectPilot: (pilotId: number) => void; }
 
 export default function Pilots({ onNavigate, onSelectPilot }: Props) {
   const [pilots, setPilots] = useState<PilotRow[]>([]);
@@ -32,7 +32,7 @@ export default function Pilots({ onNavigate, onSelectPilot }: Props) {
 
   function openPilot(pilotId: number, screen: Screen = "pilot-dashboard") {
     onSelectPilot(pilotId);
-    onNavigate(screen);
+    onNavigate(screen, { pilotId });
   }
 
   return (

@@ -17,6 +17,10 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+    @property
+    def is_demo(self) -> bool:
+        return bool(self.__dict__.get("_is_demo", False))
+
 
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"
@@ -289,6 +293,7 @@ class Evaluation(Base):
     decision_at: Mapped[datetime | None] = mapped_column(DateTime)
     decision_comments: Mapped[str] = mapped_column(Text, default="")
     ai_summary: Mapped[str] = mapped_column(Text)
+    evaluation_mode: Mapped[str] = mapped_column(String(30), default="fallback")
     evaluated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
@@ -302,5 +307,4 @@ class Activity(Base):
     pilot_id: Mapped[int | None] = mapped_column(ForeignKey("pilots.id"))
     startup_id: Mapped[int | None] = mapped_column(ForeignKey("startups.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-
 

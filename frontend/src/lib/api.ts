@@ -1,4 +1,7 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
+export const API_BASE_URL = configuredApiBaseUrl
+  ? (/^https?:\/\//i.test(configuredApiBaseUrl) ? configuredApiBaseUrl : `https://${configuredApiBaseUrl}`)
+  : "http://127.0.0.1:8000";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -56,11 +59,13 @@ export interface Startup {
 
 export interface StartupMatch extends Startup {
   ai_match_score: number;
+  vector_similarity?: number;
 }
 
 export interface MatchResult {
   startup: Startup;
   ai_match_score: number;
+  vector_similarity?: number;
   problem_fit: number;
   technology_fit: number;
   pilot_readiness: number;
@@ -78,6 +83,9 @@ export interface MatchResult {
 export interface MatchResponse {
   status: "MATCH_FOUND" | "PARTIAL_MATCH" | "NO_MATCH";
   message: string;
+  matching_mode?: "ai_hybrid" | "vector_rule_fallback" | string;
+  matching_engine?: string;
+  fallback_reason?: string | null;
   problem_domain: string[];
   required_capabilities: string[];
   database_coverage_percentage: number;

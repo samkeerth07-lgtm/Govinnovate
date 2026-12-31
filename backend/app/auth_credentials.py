@@ -1,4 +1,5 @@
 import csv
+import os
 from pathlib import Path
 
 
@@ -10,6 +11,10 @@ DATASETS = (
 
 
 def find_credential(email: str, password: str) -> dict | None:
+    allow_file_credentials = os.getenv("GOVINNOVATE_ALLOW_FILE_CREDENTIALS", "true").strip().lower() in {"1", "true", "yes"}
+    if not allow_file_credentials:
+        return None
+
     normalized_email = email.strip().lower()
     for filename, id_field in DATASETS:
         with (DATA_DIR / filename).open(newline="", encoding="utf-8") as csv_file:
