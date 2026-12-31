@@ -14,12 +14,22 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(300))
     role: Mapped[str] = mapped_column(String(20), default="pilot")
+    token_version: Mapped[int] = mapped_column(Integer, default=1)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     @property
     def is_demo(self) -> bool:
         return bool(self.__dict__.get("_is_demo", False))
+
+
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    jti: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
 class PasswordResetToken(Base):
@@ -84,6 +94,7 @@ class Startup(Base):
 class Challenge(Base):
     __tablename__ = "challenges"
     id: Mapped[int] = mapped_column(primary_key=True)
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str] = mapped_column(String(240))
     problem_description: Mapped[str] = mapped_column(Text)
     objectives: Mapped[str] = mapped_column(Text, default="")

@@ -4,8 +4,8 @@ import BackButton from "../components/BackButton";
 import { api, type MatchResponse, type PilotInvitation, type Startup } from "../lib/api";
 
 const S = {
-  page: { padding: "32px 32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
 };
 
 interface Props { onNavigate: (s: Screen) => void; startupId: string; challengeId: number; }
@@ -84,12 +84,12 @@ export default function StartupDetail({ onNavigate, startupId, challengeId }: Pr
           <div style={{ ...S.card, padding: 28 }}>
             <div style={{ display: "flex", gap: 20, marginBottom: 24 }}>
               <div style={{
-                width: 72, height: 72, borderRadius: 16,
-                background: "linear-gradient(135deg, #10B981, #34D399)",
+                width: 60, height: 60, borderRadius: 8,
+                background: "#0F4C5C",
                 display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 22, fontWeight: 800, color: "#fff",
+                fontSize: 20, fontWeight: 700, color: "#fff",
                 flexShrink: 0,
-              }}>GR</div>
+              }}>{startup.startup_name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "ST"}</div>
               <div style={{ flex: 1 }}>
                  <div style={{ fontSize: 22, fontWeight: 800, color: "#111827", marginBottom: 4 }}>{startup.startup_name}</div>
                  <div style={{ fontSize: 14, color: "#6B7280", marginBottom: 8 }}>{startup.description}</div>

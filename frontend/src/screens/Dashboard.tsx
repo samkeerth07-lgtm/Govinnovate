@@ -1,30 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NavigateOptions, Screen } from "../App";
 import { api } from "../lib/api";
-import { getChallengeIcon } from "../lib/iconMapping";
-
-const S = {
-  page: { padding: "32px 40px", minHeight: "100vh", backgroundColor: "#FAFBFC" } as React.CSSProperties,
-  card: {
-    background: "#fff",
-    borderRadius: 12,
-    border: "1px solid #E5E7EB",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-  } as React.CSSProperties,
-  btn: (bg: string, color: string) =>
-    ({
-      background: bg,
-      color,
-      border: "none",
-      borderRadius: 8,
-      padding: "10px 16px",
-      fontSize: 13,
-      fontWeight: 600,
-      cursor: "pointer",
-      fontFamily: "'Inter', sans-serif",
-      transition: "all 0.2s ease",
-    } as React.CSSProperties),
-};
 
 interface Props {
   onNavigate: (s: Screen, options?: NavigateOptions) => void;
@@ -72,96 +48,11 @@ type DashboardActivity = {
   created_at: string;
 };
 
-function DonutChart({
-  data,
-  onSelectStatus,
-}: {
-  data: Record<string, number>;
-  onSelectStatus: (status: string) => void;
-}) {
-  const total = Object.values(data).reduce((a, b) => a + b, 0);
-  if (total === 0) return <div style={{ color: "#9CA3AF", fontSize: 14 }}>No pilots available</div>;
-
-  const colors: Record<string, string> = {
-    ACTIVE: "#F59E0B",
-    COMPLETED: "#10B981",
-    STOPPED: "#EF4444",
-  };
-
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
-      <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Pilots status distribution">
-        {(() => {
-          let currentAngle = -90;
-          return Object.entries(data).map(([status, count]) => {
-            if (count === 0) return null;
-            const percentage = count / total;
-            const sliceAngle = Math.min(359.99, 360 * percentage);
-            const startAngle = currentAngle;
-            const endAngle = currentAngle + sliceAngle;
-            const startRad = (startAngle * Math.PI) / 180;
-            const endRad = (endAngle * Math.PI) / 180;
-
-            const x1 = 60 + 40 * Math.cos(startRad);
-            const y1 = 60 + 40 * Math.sin(startRad);
-            const x2 = 60 + 40 * Math.cos(endRad);
-            const y2 = 60 + 40 * Math.sin(endRad);
-            const largeArc = sliceAngle > 180 ? 1 : 0;
-
-            const path = `M 60 60 L ${x1} ${y1} A 40 40 0 ${largeArc} 1 ${x2} ${y2} Z`;
-            currentAngle = endAngle;
-
-            return (
-              <path
-                key={status}
-                d={path}
-                fill={colors[status] || "#CCCCCC"}
-                style={{ cursor: "pointer" }}
-                onClick={() => onSelectStatus(status)}
-              >
-                <title>{`${status}: ${count}`}</title>
-              </path>
-            );
-          });
-        })()}
-      </svg>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {Object.entries(data).map(([status, count]) => (
-          <button
-            key={status}
-            type="button"
-            onClick={() => onSelectStatus(status)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              border: "1px solid transparent",
-              background: "transparent",
-              padding: "4px 8px",
-              borderRadius: 6,
-              cursor: "pointer",
-              textAlign: "left",
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F9FAFB"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
-          >
-            <div
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: 2,
-                backgroundColor: colors[status] || "#CCCCCC",
-              }}
-            />
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>
-              {status}: {count}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+function statusTagStyle(status: string): React.CSSProperties {
+  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#92400E", borderColor: "#FDE68A" };
+  if (status === "COMPLETED") return { background: "#F0FDF4", color: "#166534", borderColor: "#BBF7D0" };
+  if (status === "PUBLISHED") return { background: "#EBF3F5", color: "#0F4C5C", borderColor: "#C5DDE2" };
+  return { background: "#F2F2EE", color: "#52524E", borderColor: "#E4E4E0" };
 }
 
 export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot, userName = "Officer" }: Props) {
@@ -211,23 +102,24 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
   }, []);
 
   const activeChallenges = challenges.filter(c => ["PUBLISHED", "PILOT_ACTIVE"].includes(c.status));
-  const latestChallenges = activeChallenges.slice(0, 3);
+  const latestChallenges = activeChallenges.slice(0, 5);
 
   const formatBudget = (budget: number) => `₹${(budget / 100000).toLocaleString("en-IN")}L`;
-  const formatDuration = (days: number) => `${Math.round(days / 30)} Months`;
+  const formatDuration = (days: number) => `${Math.round(days / 30)} mo`;
 
-  const pilotStatusCounts: Record<string, number> = {
-    ACTIVE: pilots.filter(p => p.status === "ACTIVE").length,
-    COMPLETED: pilots.filter(p => p.status === "COMPLETED").length,
-    STOPPED: pilots.filter(p => p.status === "STOPPED").length,
-  };
+  const pilotStatusCounts = [
+    { key: "ACTIVE", label: "Active", count: pilots.filter(p => p.status === "ACTIVE").length, color: "#D97706" },
+    { key: "COMPLETED", label: "Completed", count: pilots.filter(p => p.status === "COMPLETED").length, color: "#15803D" },
+    { key: "STOPPED", label: "Stopped", count: pilots.filter(p => p.status === "STOPPED").length, color: "#B91C1C" },
+  ];
+  const totalPilots = pilotStatusCounts.reduce((acc, item) => acc + item.count, 0);
 
   if (error) {
     return (
-      <div style={{ ...S.page, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center", color: "#6B7280" }}>
-          <p style={{ fontSize: 16, marginBottom: 8 }}>{error}</p>
-          <button onClick={() => window.location.reload()} style={{ ...S.btn("#5B4DFF", "#fff") }}>
+      <div className="gi-page" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="gi-panel" style={{ textAlign: "center", padding: 32, maxWidth: 420 }}>
+          <p style={{ fontSize: 14, color: "#52524E", marginBottom: 16 }}>{error}</p>
+          <button onClick={() => window.location.reload()} className="gi-btn-primary">
             Retry
           </button>
         </div>
@@ -235,339 +127,264 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
     );
   }
 
-  const statCards: {
-    label: string;
-    subtitle: string;
-    value: number;
-    color: string;
-    bg: string;
-    icon: string;
-    onActivate: () => void;
-  }[] = [
+  const metrics = [
     {
-      label: "Active Challenges",
-      subtitle: "Published Challenges",
+      label: "Active challenges",
+      meta: "Published & running",
       value: stats.active_challenges,
-      color: "#5B4DFF",
-      bg: "#EEF0FF",
-      icon: "📋",
       onActivate: () => onNavigate("challenges", { challengeFilter: "PUBLISHED" }),
     },
     {
-      label: "Startups in Database",
-      subtitle: "Verified Startups",
+      label: "Verified startups",
+      meta: "In vendor directory",
       value: stats.startups_in_database,
-      color: "#10B981",
-      bg: "#ECFDF5",
-      icon: "🚀",
       onActivate: () => onNavigate("startup-discovery", { directoryMode: true }),
     },
     {
-      label: "Active Pilots",
-      subtitle: "Ongoing Pilots",
+      label: "Active pilots",
+      meta: "In field execution",
       value: stats.active_pilots,
-      color: "#F59E0B",
-      bg: "#FFFBEB",
-      icon: "▶",
       onActivate: () => onNavigate("pilots"),
     },
     {
-      label: "Successful Pilots",
-      subtitle: "Completed & Scaled",
+      label: "Scaled pilots",
+      meta: "Approved for scale-up",
       value: stats.successful_pilots,
-      color: "#8B5CF6",
-      bg: "#F5F3FF",
-      icon: "🏆",
       onActivate: () => onNavigate("reports"),
     },
   ];
 
   return (
-    <div style={S.page}>
+    <div className="gi-page">
       {/* Header */}
-      <div style={{ marginBottom: 32 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 4 }}>
-          Welcome back, {userName} 👋
-        </h1>
-        <p style={{ fontSize: 14, color: "#6B7280", margin: 0 }}>
-          Here's what's happening with your government innovation initiatives today
-        </p>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", paddingBottom: 20, borderBottom: "1px solid var(--gi-border)", marginBottom: 24 }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#141413", margin: 0 }}>
+            Overview
+          </h1>
+          <p style={{ fontSize: 13.5, color: "#52524E", margin: "4px 0 0" }}>
+            Signed in as {userName}. Monitor active challenges, pilot telemetry, and procurement reviews.
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button onClick={() => onNavigate("startup-discovery", { directoryMode: true })} className="gi-btn-secondary">
+            Startup Directory
+          </button>
+          <button onClick={() => onNavigate("reports")} className="gi-btn-secondary">
+            Evaluation Reports
+          </button>
+          <button onClick={() => onNavigate("create-challenge")} className="gi-btn-primary">
+            + New Challenge
+          </button>
+        </div>
       </div>
 
-      {/* KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, marginBottom: 32 }}>
-        {statCards.map(stat => (
-          <div
-            key={stat.label}
-            role="button"
-            tabIndex={0}
-            onClick={stat.onActivate}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                stat.onActivate();
-              }
+      {/* Unified Hairline KPI Strip */}
+      <div className="gi-panel gi-kpi-strip" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", marginBottom: 24, overflow: "hidden" }}>
+        {metrics.map((metric, idx) => (
+          <button
+            key={metric.label}
+            type="button"
+            onClick={metric.onActivate}
+            className="gi-kpi-cell"
+            style={{
+              textAlign: "left",
+              padding: "18px 20px",
+              background: "#FFFFFF",
+              border: 0,
+              borderRight: idx < metrics.length - 1 ? "1px solid var(--gi-border)" : "none",
+              cursor: "pointer",
+              transition: "background-color 0.14s ease",
             }}
-            style={{ ...S.card, padding: 20, minHeight: 140, cursor: "pointer", transition: "transform 0.15s ease, box-shadow 0.15s ease" }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(91,77,255,0.12)";
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 4px rgba(0,0,0,0.05)";
-              (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FAFAF8"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FFFFFF"; }}
           >
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 500,
-                color: "#6B7280",
-                marginBottom: 12,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <span>{stat.label}</span>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 8,
-                  backgroundColor: stat.bg,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 16,
-                }}
-              >
-                {stat.icon}
-              </div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: "#52524E", marginBottom: 8 }}>
+              {metric.label}
             </div>
-            <div style={{ fontSize: 32, fontWeight: 700, color: "#111827", marginBottom: 4, lineHeight: 1 }}>
-              {loading ? "—" : stat.value}
+            <div className="gi-mono" style={{ fontSize: 28, fontWeight: 600, color: "#141413", lineHeight: 1.1, marginBottom: 6 }}>
+              {loading ? "—" : metric.value}
             </div>
-            <div style={{ fontSize: 12, color: "#9CA3AF", fontWeight: 500 }}>{stat.subtitle}</div>
-          </div>
+            <div style={{ fontSize: 11.5, color: "#787873", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>{metric.meta}</span>
+              <span style={{ color: "#0F4C5C", fontWeight: 600 }}>→</span>
+            </div>
+          </button>
         ))}
       </div>
 
-      {/* Main Content Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 24, marginBottom: 24 }}>
-        {/* Latest Active Challenges */}
-        <div style={{ ...S.card, padding: 24 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Latest Active Challenges</h2>
+      {/* Asymmetrical Main Ledger */}
+      <div className="gi-dashboard-grid" style={{ display: "grid", gridTemplateColumns: "1.7fr 1fr", gap: 20, marginBottom: 24, alignItems: "start" }}>
+        {/* Active Challenges Table/Ledger */}
+        <section className="gi-panel" style={{ overflow: "hidden" }}>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--gi-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Active Challenges</h2>
+              <p style={{ fontSize: 12, color: "#787873", margin: "2px 0 0" }}>Published and pilot-active public initiatives</p>
+            </div>
             <button
+              type="button"
               onClick={() => onNavigate("challenges")}
-              style={{
-                fontSize: 13,
-                color: "#5B4DFF",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontWeight: 600,
-                padding: 0,
-              }}
+              style={{ fontSize: 12.5, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
             >
-              View All Challenges →
+              All challenges →
             </button>
           </div>
 
           {latestChallenges.length === 0 ? (
-            <div style={{ padding: "24px 0", color: "#9CA3AF", fontSize: 13, textAlign: "center" }}>
-              No active challenges yet
+            <div style={{ padding: "36px 20px", color: "#787873", fontSize: 13, textAlign: "center" }}>
+              No active challenges yet. Create a challenge to begin startup matching.
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {latestChallenges.map(challenge => {
+            <div>
+              {latestChallenges.map((challenge, idx) => {
                 const pilotForChallenge = pilots.find(p => p.challenge_id === challenge.id);
+                const totalDays = pilotForChallenge
+                  ? Math.max(1, Math.round((new Date(pilotForChallenge.end_date).getTime() - new Date(pilotForChallenge.start_date).getTime()) / 86400000))
+                  : 0;
                 return (
                   <div
                     key={challenge.id}
-                    style={{
-                      border: "1px solid #E5E7EB",
-                      borderRadius: 10,
-                      padding: 16,
-                      cursor: "pointer",
-                      transition: "all 0.2s ease",
-                    }}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => {
                       onSelectChallenge(challenge.id);
                       onNavigate("challenge-output", { challengeId: challenge.id });
                     }}
-                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.backgroundColor = "#F9FAFB")}
-                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.backgroundColor = "#fff")}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectChallenge(challenge.id);
+                        onNavigate("challenge-output", { challengeId: challenge.id });
+                      }
+                    }}
+                    style={{
+                      padding: "14px 20px",
+                      borderBottom: idx < latestChallenges.length - 1 ? "1px solid #EFEFEA" : "none",
+                      cursor: "pointer",
+                      transition: "background-color 0.12s ease",
+                    }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FAFAF8"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#FFFFFF"; }}
                   >
-                    <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
-                      <div
-                        style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: 8,
-                          backgroundColor: "#EEF0FF",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 20,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {getChallengeIcon(challenge)}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: "#141413", marginBottom: 3 }}>
+                          {challenge.title}
+                        </div>
+                        <div style={{ fontSize: 12.5, color: "#52524E" }}>
+                          {challenge.department} · {challenge.location}
+                        </div>
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "flex-start",
-                            marginBottom: 4,
-                          }}
-                        >
-                          <div style={{ fontSize: 14, fontWeight: 600, color: "#111827", flex: 1 }}>{challenge.title}</div>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              padding: "4px 10px",
-                              borderRadius: 99,
-                              backgroundColor: "#EEF0FF",
-                              color: "#5B4DFF",
-                              whiteSpace: "nowrap",
-                              marginLeft: 8,
-                            }}
-                          >
-                            {challenge.status.replace(/_/g, " ")}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 8 }}>
-                          {challenge.department} • {challenge.location}
-                        </div>
-                        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              background: "#ECFDF5",
-                              color: "#10B981",
-                              padding: "4px 10px",
-                              borderRadius: 99,
-                              fontWeight: 600,
-                            }}
-                          >
-                            {formatBudget(challenge.budget)}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              background: "#F3F4F6",
-                              color: "#374151",
-                              padding: "4px 10px",
-                              borderRadius: 99,
-                              fontWeight: 500,
-                            }}
-                          >
-                            {formatDuration(challenge.pilot_duration)}
-                          </span>
-                        </div>
+                      <span className="gi-tag" style={statusTagStyle(challenge.status)}>
+                        {challenge.status.replace(/_/g, " ")}
+                      </span>
+                    </div>
 
-                        {/* Pilot Progress */}
-                        {pilotForChallenge?.status === "ACTIVE" ? (
-                          <div
-                            style={{
-                              backgroundColor: "#F9FAFB",
-                              borderRadius: 6,
-                              padding: 8,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                            }}
-                          >
-                            <span style={{ fontSize: 12, fontWeight: 600, color: "#111827" }}>PILOT RUNNING</span>
-                            <span style={{ fontSize: 12, color: "#6B7280" }}>
-                              Day {pilotForChallenge.current_day} / {Math.max(1, Math.round((new Date(pilotForChallenge.end_date).getTime() - new Date(pilotForChallenge.start_date).getTime()) / 86400000))}
-                            </span>
-                            <div style={{ width: 60, height: 6, backgroundColor: "#E5E7EB", borderRadius: 3, overflow: "hidden" }}>
-                              <div
-                                style={{
-                                  height: "100%",
-                                  backgroundColor: "#F59E0B",
-                                  width: `${pilotForChallenge.progress_percentage}%`,
-                                }}
-                              />
-                            </div>
-                          </div>
-                        ) : pilotForChallenge?.status === "COMPLETED" ? (
-                          <div
-                            style={{
-                              backgroundColor: "#F9FAFB",
-                              borderRadius: 6,
-                              padding: 8,
-                              fontSize: 12,
-                              fontWeight: 600,
-                              color: "#6B7280",
-                            }}
-                          >
-                            Completed
-                          </div>
-                        ) : (
-                          <div
-                            style={{
-                              backgroundColor: "#F9FAFB",
-                              borderRadius: 6,
-                              padding: 8,
-                              fontSize: 12,
-                              fontWeight: 600,
-                              color: "#6B7280",
-                            }}
-                          >
-                            No pilot launched
-                          </div>
-                        )}
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginTop: 10, flexWrap: "wrap" }}>
+                      <div className="gi-mono" style={{ fontSize: 12, color: "#52524E", display: "flex", gap: 14 }}>
+                        <span>{formatBudget(challenge.budget)}</span>
+                        <span>{formatDuration(challenge.pilot_duration)}</span>
                       </div>
+
+                      {pilotForChallenge?.status === "ACTIVE" ? (
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <span className="gi-mono" style={{ fontSize: 11.5, color: "#52524E" }}>
+                            Day {pilotForChallenge.current_day}/{totalDays}
+                          </span>
+                          <div style={{ width: 80, height: 5, backgroundColor: "#E4E4E0", borderRadius: 2, overflow: "hidden" }}>
+                            <div style={{ height: "100%", backgroundColor: "#0F4C5C", width: `${pilotForChallenge.progress_percentage}%` }} />
+                          </div>
+                        </div>
+                      ) : pilotForChallenge?.status === "COMPLETED" ? (
+                        <span style={{ fontSize: 12, fontWeight: 500, color: "#166534" }}>Pilot completed</span>
+                      ) : (
+                        <span style={{ fontSize: 12, color: "#787873" }}>Awaiting pilot launch</span>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Right Column: Recent Activity + Pilot Overview */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ ...S.card, padding: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Pilots Status Overview</h2>
+        {/* Right Column: Pilot Status + Audit Feed */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <section className="gi-panel" style={{ padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Pilot Portfolio</h2>
               <button
                 type="button"
                 onClick={() => onNavigate("pilots")}
-                style={{ fontSize: 12, color: "#5B4DFF", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+                style={{ fontSize: 12, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
               >
-                Open Pilots →
+                View pilots →
               </button>
             </div>
-            <DonutChart
-              data={pilotStatusCounts}
-              onSelectStatus={(status) => onNavigate(status === "COMPLETED" ? "reports" : "pilots")}
-            />
-          </div>
 
-          <div style={{ ...S.card, padding: 24, flex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Recent Activity</h2>
+            {totalPilots === 0 ? (
+              <div style={{ fontSize: 13, color: "#787873" }}>No pilots recorded yet.</div>
+            ) : (
+              <>
+                <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden", background: "#EFEFEA", marginBottom: 14 }}>
+                  {pilotStatusCounts.map((item) => item.count > 0 ? (
+                    <div
+                      key={item.key}
+                      title={`${item.label}: ${item.count}`}
+                      style={{ width: `${(item.count / totalPilots) * 100}%`, background: item.color }}
+                    />
+                  ) : null)}
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {pilotStatusCounts.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onNavigate(item.key === "COMPLETED" ? "reports" : "pilots")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "7px 8px",
+                        border: 0,
+                        borderRadius: 5,
+                        background: "transparent",
+                        cursor: "pointer",
+                        fontSize: 13,
+                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F2F2EE"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#141413" }}>
+                        <span style={{ width: 8, height: 8, borderRadius: 2, background: item.color }} />
+                        {item.label}
+                      </span>
+                      <span className="gi-mono" style={{ fontWeight: 600, color: "#141413" }}>{item.count}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="gi-panel" style={{ padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <h2 style={{ fontSize: 14.5, fontWeight: 600, color: "#141413", margin: 0 }}>Recent Activity</h2>
               <button
                 type="button"
                 onClick={() => onNavigate("settings")}
-                style={{ fontSize: 12, color: "#5B4DFF", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+                style={{ fontSize: 12, color: "#0F4C5C", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
               >
-                Audit Log →
+                Audit log →
               </button>
             </div>
             {activities.length === 0 ? (
-              <div style={{ color: "#9CA3AF", fontSize: 13 }}>No recent platform activity recorded.</div>
+              <div style={{ color: "#787873", fontSize: 13 }}>No recent activity recorded.</div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {activities.slice(0, 5).map((activity) => (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {activities.slice(0, 5).map((activity, idx) => (
                   <button
                     key={activity.id}
                     type="button"
@@ -583,69 +400,29 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                     style={{
                       width: "100%",
                       textAlign: "left",
-                      padding: "10px 12px",
-                      borderRadius: 8,
-                      border: "1px solid #F3F4F6",
-                      background: "#F9FAFB",
+                      padding: "9px 4px",
+                      border: 0,
+                      borderBottom: idx < Math.min(activities.length, 5) - 1 ? "1px solid #EFEFEA" : "none",
+                      background: "transparent",
                       cursor: activity.pilot_id || activity.challenge_id ? "pointer" : "default",
                     }}
                   >
-                    <div style={{ fontSize: 12, fontWeight: 600, color: "#111827" }}>{activity.message}</div>
-                    <div style={{ fontSize: 11, color: "#6B7280", marginTop: 3 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 500, color: "#141413" }}>{activity.message}</div>
+                    <div className="gi-mono" style={{ fontSize: 11, color: "#787873", marginTop: 2 }}>
                       {new Date(activity.created_at).toLocaleString("en-IN")}
                     </div>
                   </button>
                 ))}
               </div>
             )}
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div style={{ ...S.card, padding: 24, marginBottom: 24 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 16 }}>Quick Actions</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
-          {[
-            { label: "Create New Challenge", icon: "➕", action: "create-challenge" as Screen, opts: {} },
-            { label: "Discover Startups", icon: "🔍", action: "startup-discovery" as Screen, opts: { directoryMode: false } },
-            { label: "View Pilot Dashboard", icon: "▶", action: "pilot-dashboard" as Screen, opts: {} },
-            { label: "View Reports", icon: "📊", action: "reports" as Screen, opts: {} },
-          ].map(action => (
-            <button
-              key={action.label}
-              onClick={() => onNavigate(action.action, action.opts)}
-              style={{
-                ...S.btn("#F3F4F6", "#374151"),
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                justifyContent: "center",
-                flexDirection: "column",
-                padding: "16px 12px",
-                textAlign: "center",
-                border: "1px solid #E5E7EB",
-                transition: "all 0.2s ease",
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.backgroundColor = "#EEF0FF";
-                (e.currentTarget as HTMLElement).style.color = "#5B4DFF";
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.backgroundColor = "#F3F4F6";
-                (e.currentTarget as HTMLElement).style.color = "#374151";
-              }}
-            >
-              <span style={{ fontSize: 18 }}>{action.icon}</span>
-              <span style={{ fontSize: 12, fontWeight: 500 }}>{action.label}</span>
-            </button>
-          ))}
+          </section>
         </div>
       </div>
 
       {/* Footer */}
-      <div style={{ textAlign: "center", padding: "24px 0", borderTop: "1px solid #E5E7EB", color: "#9CA3AF", fontSize: 12 }}>
-        GOVINNOVATE AI Platform • Empowering Government Innovation Through AI
+      <div style={{ paddingTop: 16, borderTop: "1px solid var(--gi-border)", color: "#787873", fontSize: 12, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+        <span>GOVINNOVATE • Public-Sector Innovation & Pilot Operations</span>
+        <span>Decision support only; government officials retain final procurement authority.</span>
       </div>
     </div>
   );

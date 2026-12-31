@@ -3,7 +3,7 @@ import { Screen } from "../App";
 import BackButton from "../components/BackButton";
 import { api, type PilotInvitation } from "../lib/api";
 
-const card = { background: "#fff", border: "1px solid #E5E7EB", borderRadius: 12, padding: 24 } as React.CSSProperties;
+const card = { background: "#fff", border: "1px solid #E2E8F0", borderRadius: 16, padding: 24, boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties;
 
 export default function PilotInvitations({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
   const [invitations, setInvitations] = useState<PilotInvitation[]>([]);
@@ -30,7 +30,7 @@ export default function PilotInvitations({ onNavigate }: { onNavigate: (screen: 
     } catch { setError("Unable to update this invitation."); }
   }
 
-  return <div style={{ padding: 32, minHeight: "100%" }}>
+  return <div className="gi-page">
     <BackButton onNavigate={onNavigate} screen="dashboard" />
     <div style={{ marginBottom: 24 }}><div style={{ color: "#6B7280", fontSize: 13 }}>Pilot opportunities</div><h1 style={{ margin: "4px 0", color: "#111827", fontSize: 26 }}>Government Invitations</h1><p style={{ margin: 0, color: "#6B7280", fontSize: 14 }}>Review opportunities selected for your startup.</p></div>
     {error && <div style={{ ...card, color: "#B91C1C", marginBottom: 16 }}>{error}</div>}

@@ -4,8 +4,8 @@ import BackButton from "../components/BackButton";
 import { api, type MatchResponse, type Startup, type StartupMatch } from "../lib/api";
 
 const S = {
-  page: { padding: "32px 32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
 };
 
 interface Props {
@@ -133,7 +133,7 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
               </div>
             )}
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 4, background: "#EFEFEA", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
             <button
               type="button"
               onClick={() => {
@@ -141,13 +141,14 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                 onNavigate("startup-discovery", { challengeId, directoryMode: false });
               }}
               style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: !viewDirectory ? "1px solid #5B4DFF" : "1px solid #E5E7EB",
-                background: !viewDirectory ? "#EEF0FF" : "#fff",
-                color: !viewDirectory ? "#5B4DFF" : "#374151",
-                fontSize: 12,
-                fontWeight: 700,
+                padding: "6px 12px",
+                borderRadius: 4,
+                border: "none",
+                background: !viewDirectory ? "#FFFFFF" : "transparent",
+                boxShadow: !viewDirectory ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
+                color: !viewDirectory ? "#141413" : "#52524E",
+                fontSize: 12.5,
+                fontWeight: !viewDirectory ? 600 : 500,
                 cursor: "pointer",
               }}
             >
@@ -160,13 +161,14 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                 onNavigate("startup-discovery", { directoryMode: true });
               }}
               style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: viewDirectory ? "1px solid #5B4DFF" : "1px solid #E5E7EB",
-                background: viewDirectory ? "#EEF0FF" : "#fff",
-                color: viewDirectory ? "#5B4DFF" : "#374151",
-                fontSize: 12,
-                fontWeight: 700,
+                padding: "6px 12px",
+                borderRadius: 4,
+                border: "none",
+                background: viewDirectory ? "#FFFFFF" : "transparent",
+                boxShadow: viewDirectory ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
+                color: viewDirectory ? "#141413" : "#52524E",
+                fontSize: 12.5,
+                fontWeight: viewDirectory ? 600 : 500,
                 cursor: "pointer",
               }}
             >
@@ -191,7 +193,8 @@ export default function StartupDiscovery({ onNavigate, challengeId, onSelectStar
                   <article
                     key={startup.startup_id}
                     onClick={() => openStartupDetail(startup.startup_id)}
-                    style={{ ...S.card, padding: 18, cursor: "pointer", display: "flex", flexDirection: "column", gap: 10 }}
+                    className="gi-card-hover"
+                    style={{ ...S.card, padding: 20, cursor: "pointer", display: "flex", flexDirection: "column", gap: 10 }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                       <strong style={{ fontSize: 15, color: "#111827" }}>{startup.startup_name}</strong>

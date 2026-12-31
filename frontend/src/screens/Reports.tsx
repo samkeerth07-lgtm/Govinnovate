@@ -4,9 +4,9 @@ import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
 const S = {
-  page: { padding: "32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
-  button: (background: string, color: string) => ({ background, color, border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" } as React.CSSProperties),
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
+  button: (background: string, color: string) => ({ background: background === "#5B4DFF" ? "#0F4C5C" : background, color, border: background === "#F3F4F6" ? "1px solid var(--gi-border-strong)" : "none", borderRadius: 6, padding: "8px 14px", fontSize: 12.5, fontWeight: 500, cursor: "pointer" } as React.CSSProperties),
 };
 
 type ReportSummary = {

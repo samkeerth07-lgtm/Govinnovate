@@ -4,9 +4,9 @@ import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
 const S = {
-  page: { padding: "32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
-  button: (background: string, color: string) => ({ background, color, border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" } as React.CSSProperties),
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
+  button: (background: string, color: string) => ({ background: background === "#5B4DFF" ? "#0F4C5C" : background, color, border: background === "#F3F4F6" ? "1px solid var(--gi-border-strong)" : "none", borderRadius: 6, padding: "8px 14px", fontSize: 12.5, fontWeight: 500, cursor: "pointer" } as React.CSSProperties),
 };
 
 type Pilot = { id: number; challenge_id: number; startup_id: number; challenge_title: string; startup_name: string; location: string; start_date: string; end_date: string; days_remaining: number; status: string; current_stage: string; kpi_health: string; issues_flagged: number; progress_percentage: number; evaluation_available: boolean };
@@ -56,7 +56,7 @@ export default function Pilots({ onNavigate, onSelectPilot }: Props) {
           const plan = pilot.plan;
           const details = plan?.pilot;
           return (
-            <article key={pilot.id} style={{ ...S.card, padding: 22, display: "flex", flexDirection: "column", gap: 18 }}>
+            <article key={pilot.id} className="gi-card-hover" style={{ ...S.card, padding: 22, display: "flex", flexDirection: "column", gap: 18 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
                 <div>
                   <div style={{ fontSize: 17, fontWeight: 800, color: "#111827" }}>{pilot.startup_name || plan?.startup.startup_name || "Loading startup..."}</div>

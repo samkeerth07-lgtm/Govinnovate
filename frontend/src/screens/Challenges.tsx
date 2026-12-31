@@ -3,12 +3,6 @@ import type { NavigateOptions, Screen } from "../App";
 import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
-const S = {
-  page: { padding: "32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
-  button: (background: string, color: string) => ({ background, color, border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" } as React.CSSProperties),
-};
-
 type Challenge = { id: number; title: string; department: string; location: string; status: string; budget: number; pilot_duration: number; created_at?: string; pilot_count?: number };
 
 interface Props { onNavigate: (screen: Screen, options?: NavigateOptions) => void; onSelectChallenge: (challengeId: number) => void; initialStatusFilter?: string; }
@@ -27,11 +21,18 @@ function formatStatus(status: string) {
 
 function formatDuration(days: number) {
   const months = days / 30;
-  return `${Number.isInteger(months) ? months : months.toFixed(1)} Months`;
+  return `${Number.isInteger(months) ? months : months.toFixed(1)} mo`;
 }
 
 function canDiscover(status: string) {
   return ["READY", "PUBLISHED", "PILOT_ACTIVE"].includes(status);
+}
+
+function statusTagStyle(status: string): React.CSSProperties {
+  if (status === "COMPLETED") return { background: "#F0FDF4", color: "#166534", borderColor: "#BBF7D0" };
+  if (status === "PILOT_ACTIVE") return { background: "#FFFBEB", color: "#92400E", borderColor: "#FDE68A" };
+  if (status === "PUBLISHED") return { background: "#EBF3F5", color: "#0F4C5C", borderColor: "#C5DDE2" };
+  return { background: "#F2F2EE", color: "#52524E", borderColor: "#E4E4E0" };
 }
 
 export default function Challenges({ onNavigate, onSelectChallenge, initialStatusFilter = "ALL" }: Props) {
@@ -91,67 +92,122 @@ export default function Challenges({ onNavigate, onSelectChallenge, initialStatu
   }
 
   return (
-    <div style={S.page}>
+    <div className="gi-page">
       <BackButton onNavigate={onNavigate} screen="dashboard" />
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20, marginBottom: 28, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, paddingBottom: 18, borderBottom: "1px solid var(--gi-border)", marginBottom: 20, flexWrap: "wrap" }}>
         <div>
-          <div style={{ fontSize: 13, color: "#6B7280", marginBottom: 4 }}>Challenges</div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: "#111827", margin: 0 }}>Challenges</h1>
-          <p style={{ fontSize: 14, color: "#6B7280", margin: "6px 0 0" }}>Manage government challenges and discover suitable startups.</p>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: "#141413", margin: 0 }}>Challenges</h1>
+          <p style={{ fontSize: 13.5, color: "#52524E", margin: "4px 0 0" }}>Manage government problem statements, readiness approvals, and startup matching.</p>
         </div>
-        <button onClick={() => onNavigate("create-challenge")} style={{ ...S.button("#5B4DFF", "#fff"), display: "flex", alignItems: "center", gap: 8 }}>
-          <span aria-hidden="true">+</span> Create New Challenge
+        <button onClick={() => onNavigate("create-challenge")} className="gi-btn-primary">
+          + New Challenge
         </button>
       </div>
 
-      <div style={{ ...S.card, padding: 16, marginBottom: 20, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
+      {/* Filter Toolbar */}
+      <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", background: "#EFEFEA", padding: 3, borderRadius: 6, border: "1px solid var(--gi-border)" }}>
           {filters.map((filter) => (
-            <button key={filter.value} onClick={() => setStatusFilter(filter.value)} style={{ padding: "8px 12px", borderRadius: 7, border: statusFilter === filter.value ? "1px solid #5B4DFF" : "1px solid #E5E7EB", background: statusFilter === filter.value ? "#EEF0FF" : "#fff", color: statusFilter === filter.value ? "#5B4DFF" : "#6B7280", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+            <button
+              key={filter.value}
+              onClick={() => setStatusFilter(filter.value)}
+              style={{
+                padding: "5px 11px",
+                borderRadius: 4,
+                border: "none",
+                background: statusFilter === filter.value ? "#FFFFFF" : "transparent",
+                boxShadow: statusFilter === filter.value ? "0 1px 2px rgba(0,0,0,0.06)" : "none",
+                color: statusFilter === filter.value ? "#141413" : "#52524E",
+                fontSize: 12.5,
+                fontWeight: statusFilter === filter.value ? 600 : 500,
+                cursor: "pointer",
+              }}
+            >
               {filter.label}
             </button>
           ))}
         </div>
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search challenges..." aria-label="Search challenges" style={{ width: "min(100%, 280px)", padding: "9px 12px", border: "1px solid #E5E7EB", borderRadius: 8, fontSize: 13, outline: "none" }} />
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Filter by title, department, or city..."
+          aria-label="Search challenges"
+          style={{ width: "min(100%, 280px)", padding: "7px 12px", border: "1px solid var(--gi-border-strong)", borderRadius: 6, fontSize: 13, color: "#141413", background: "#FFFFFF" }}
+        />
       </div>
 
-      {loading && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
-        {[1, 2, 3].map((item) => <div key={item} style={{ ...S.card, height: 190, background: "linear-gradient(90deg, #fff 25%, #F3F4F6 50%, #fff 75%)", backgroundSize: "200% 100%", animation: "challenge-loading 1.4s infinite" }} />)}
-      </div>}
+      {loading && (
+        <div className="gi-panel" style={{ padding: 28, color: "#787873", fontSize: 13 }}>
+          Loading challenges...
+        </div>
+      )}
 
-      {!loading && error && <div style={{ ...S.card, padding: 32, textAlign: "center" }}>
-        <div style={{ color: "#B91C1C", fontSize: 14, marginBottom: 16 }}>{error}</div>
-        <button onClick={loadChallenges} style={S.button("#5B4DFF", "#fff")}>Retry</button>
-      </div>}
+      {!loading && error && (
+        <div className="gi-panel" style={{ padding: 28, textAlign: "center" }}>
+          <div style={{ color: "#991B1B", fontSize: 13.5, marginBottom: 14 }}>{error}</div>
+          <button onClick={loadChallenges} className="gi-btn-primary">Retry</button>
+        </div>
+      )}
 
-      {!loading && !error && filteredChallenges.length === 0 && <div style={{ ...S.card, padding: 48, textAlign: "center" }}>
-        <div style={{ fontSize: 16, fontWeight: 700, color: "#111827", marginBottom: 6 }}>No challenges found</div>
-        <div style={{ fontSize: 13, color: "#6B7280" }}>Try changing your search or filters.</div>
-      </div>}
+      {!loading && !error && filteredChallenges.length === 0 && (
+        <div className="gi-panel" style={{ padding: 40, textAlign: "center" }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: "#141413", marginBottom: 4 }}>No challenges match your filter</div>
+          <div style={{ fontSize: 13, color: "#787873" }}>Try clearing your search query or switching status tabs.</div>
+        </div>
+      )}
 
-      {!loading && !error && filteredChallenges.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-        {filteredChallenges.map((challenge) => (
-          <article key={challenge.id} style={{ ...S.card, padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
-              <h2 style={{ fontSize: 16, lineHeight: 1.35, color: "#111827", margin: 0 }}>{challenge.title}</h2>
-              <span style={{ flexShrink: 0, fontSize: 10, background: "#EEF0FF", color: "#5B4DFF", padding: "5px 8px", borderRadius: 99, fontWeight: 800 }}>{formatStatus(challenge.status)}</span>
-            </div>
-            <div style={{ fontSize: 13, color: "#6B7280", lineHeight: 1.7 }}>
-              <div><strong style={{ color: "#374151" }}>Department:</strong> {challenge.department}</div>
-              <div><strong style={{ color: "#374151" }}>Location:</strong> {challenge.location}</div>
-              <div><strong style={{ color: "#374151" }}>Pilots:</strong> {challenge.pilot_count ?? 0}</div>
-            </div>
-            <div style={{ marginTop: "auto" }}>
-              <div style={{ padding: 10, background: "#F9FAFB", borderRadius: 8 }}><div style={{ fontSize: 11, color: "#6B7280" }}>Pilot Duration</div><div style={{ fontSize: 14, fontWeight: 700, color: "#111827" }}>{formatDuration(challenge.pilot_duration)}</div></div>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button onClick={() => openDetails(challenge.id)} style={S.button("#F3F4F6", "#374151")}>View Details</button>
-              {canDiscover(challenge.status) && <button onClick={() => discoverStartups(challenge.id)} style={S.button("#5B4DFF", "#fff")}>Discover Startups</button>}
-              {(challenge.status === "DRAFT" || (challenge.status === "PUBLISHED" && challenge.pilot_duration <= 7)) && <button onClick={() => deleteDraft(challenge.id)} disabled={deletingId === challenge.id} style={S.button("#FFF1F2", "#B91C1C")}>{deletingId === challenge.id ? "Deleting..." : challenge.status === "DRAFT" ? "Delete Draft" : "Remove Short Challenge"}</button>}
-            </div>
-          </article>
-        ))}
-      </div>}
+      {!loading && !error && filteredChallenges.length > 0 && (
+        <div className="gi-panel" style={{ overflow: "hidden" }}>
+          {filteredChallenges.map((challenge, idx) => (
+            <article
+              key={challenge.id}
+              style={{
+                padding: "16px 20px",
+                borderBottom: idx < filteredChallenges.length - 1 ? "1px solid #EFEFEA" : "none",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 20,
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ minWidth: 260, flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+                  <h2 style={{ fontSize: 15, fontWeight: 600, color: "#141413", margin: 0 }}>{challenge.title}</h2>
+                  <span className="gi-tag" style={statusTagStyle(challenge.status)}>{formatStatus(challenge.status)}</span>
+                </div>
+                <div style={{ fontSize: 12.5, color: "#52524E", display: "flex", gap: 14, flexWrap: "wrap" }}>
+                  <span>{challenge.department}</span>
+                  <span>· {challenge.location}</span>
+                  <span className="gi-mono">· ₹{(challenge.budget / 100000).toLocaleString("en-IN")}L</span>
+                  <span className="gi-mono">· {formatDuration(challenge.pilot_duration)}</span>
+                  <span className="gi-mono">· {challenge.pilot_count ?? 0} pilot{challenge.pilot_count === 1 ? "" : "s"}</span>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button onClick={() => openDetails(challenge.id)} className="gi-btn-secondary" style={{ padding: "7px 12px", fontSize: 12.5 }}>
+                  Details
+                </button>
+                {canDiscover(challenge.status) && (
+                  <button onClick={() => discoverStartups(challenge.id)} className="gi-btn-primary" style={{ padding: "7px 13px", fontSize: 12.5 }}>
+                    Discover Startups
+                  </button>
+                )}
+                {(challenge.status === "DRAFT" || (challenge.status === "PUBLISHED" && challenge.pilot_duration <= 7)) && (
+                  <button
+                    onClick={() => deleteDraft(challenge.id)}
+                    disabled={deletingId === challenge.id}
+                    style={{ background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 6, padding: "7px 11px", fontSize: 12.5, fontWeight: 500, cursor: "pointer" }}
+                  >
+                    {deletingId === challenge.id ? "Deleting..." : challenge.status === "DRAFT" ? "Delete" : "Remove"}
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -340,10 +340,15 @@ export default function App() {
   };
 
   return (
-    <div style={{ display: "flex", height: "100vh", width: "100vw", minWidth: 0, background: "#F5F6FA", fontFamily: "'Inter', sans-serif" }}>
+    <div className="gi-app-shell">
       <Sidebar currentScreen={screen} onNavigate={navigate} role={role} userName={user.full_name} onLogout={logout} />
-      <main style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        {user.is_demo && <div role="status" style={{ padding: "10px 20px", background: "#FFFBEB", borderBottom: "1px solid #FDE68A", color: "#92400E", fontSize: 13, fontWeight: 600 }}>Read-only demo access. Changes are disabled.</div>}
+      <main className="gi-main-scroll">
+        {user.is_demo && (
+          <div role="status" style={{ padding: "10px 28px", background: "linear-gradient(90deg, #FFFBEB, #FEF3C7)", borderBottom: "1px solid #FDE68A", color: "#92400E", fontSize: 12.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#F59E0B", display: "inline-block" }} />
+            Read-only demo access. Changes are disabled.
+          </div>
+        )}
         {renderScreen()}
       </main>
     </div>

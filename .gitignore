@@ -2,9 +2,11 @@
 .env
 .env.*
 *.env
+!.env.example
 
 # Python
 venv/
+venv.locked-*/
 .venv/
 __pycache__/
 *.py[cod]
