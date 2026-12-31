@@ -64,25 +64,25 @@ export default function AuthScreen({ onAuthenticated, initialMessage = "" }: Pro
   const isReset = mode === "reset";
 
   return (
-    <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "32px 20px", background: "#F7F7F5" }}>
+    <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "32px 20px", background: "#F6F8FB" }}>
       <div style={{ width: "100%", maxWidth: 420 }}>
         {/* Header Wordmark */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 6, display: "grid", placeItems: "center", background: "#0F4C5C", color: "#FFFFFF", fontSize: 15, fontWeight: 700 }}>
+          <div style={{ width: 32, height: 32, borderRadius: 6, display: "grid", placeItems: "center", background: "#2563EB", color: "#FFFFFF", fontSize: 15, fontWeight: 700 }}>
             G
           </div>
           <div>
-            <div style={{ color: "#141413", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>GOVINNOVATE</div>
-            <div style={{ color: "#787873", fontSize: 12 }}>Civic Pilot & Procurement Operations</div>
+            <div style={{ color: "#0F172A", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>GOVINNOVATE</div>
+            <div style={{ color: "#64748B", fontSize: 12 }}>Civic Pilot & Procurement Operations</div>
           </div>
         </div>
 
         {/* Auth Panel */}
         <section className="gi-panel" style={{ padding: "32px 28px" }}>
-          <h1 style={{ margin: "0 0 6px", color: "#141413", fontSize: 21, fontWeight: 600 }}>
+          <h1 style={{ margin: "0 0 6px", color: "#0F172A", fontSize: 21, fontWeight: 600 }}>
             {isForgot ? "Reset access" : isReset ? "Choose a new password" : "Sign in to workspace"}
           </h1>
-          <p style={{ margin: "0 0 22px", color: "#52524E", fontSize: 13.5, lineHeight: 1.5 }}>
+          <p style={{ margin: "0 0 22px", color: "#475569", fontSize: 13.5, lineHeight: 1.5 }}>
             {isForgot ? "Enter your official email to receive reset instructions." : isReset ? "Enter your reset token and choose a new password." : "Enter your government officer or pilot coordinator credentials."}
           </p>
 
@@ -117,7 +117,7 @@ export default function AuthScreen({ onAuthenticated, initialMessage = "" }: Pro
             </button>
           </form>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 20, paddingTop: 16, borderTop: "1px solid #E4E4E0", fontSize: 12.5 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 20, paddingTop: 16, borderTop: "1px solid #E2E8F0", fontSize: 12.5 }}>
             {!isForgot && !isReset && <button onClick={() => setMode("forgot")} style={linkStyle}>Forgot password?</button>}
             {(isForgot || isReset) && <button onClick={() => setMode("login")} style={linkStyle}>Back to sign in</button>}
             {!isForgot && !isReset && (
@@ -126,7 +126,7 @@ export default function AuthScreen({ onAuthenticated, initialMessage = "" }: Pro
           </div>
         </section>
 
-        <p style={{ marginTop: 16, fontSize: 12, color: "#787873", textAlign: "center" }}>
+        <p style={{ marginTop: 16, fontSize: 12, color: "#64748B", textAlign: "center" }}>
           Authorized access only. All pilot evaluations and procurement decisions are logged.
         </p>
       </div>
@@ -135,7 +135,7 @@ export default function AuthScreen({ onAuthenticated, initialMessage = "" }: Pro
 }
 
 const labelStyle: React.CSSProperties = {
-  color: "#141413",
+  color: "#0F172A",
   fontSize: 12.5,
   fontWeight: 500,
 };
@@ -144,10 +144,10 @@ const inputStyle: React.CSSProperties = {
   display: "block",
   width: "100%",
   marginTop: 6,
-  border: "1px solid #CECEC7",
+  border: "1px solid #CBD5E1",
   borderRadius: 6,
   padding: "9px 11px",
-  color: "#141413",
+  color: "#0F172A",
   background: "#FFFFFF",
   fontSize: 13.5,
 };
@@ -158,7 +158,7 @@ const passwordButton: React.CSSProperties = {
   top: 8,
   border: 0,
   background: "transparent",
-  color: "#0F4C5C",
+  color: "#2563EB",
   fontSize: 11.5,
   fontWeight: 600,
   cursor: "pointer",
@@ -168,7 +168,7 @@ const linkStyle: React.CSSProperties = {
   border: 0,
   background: "transparent",
   padding: 0,
-  color: "#0F4C5C",
+  color: "#2563EB",
   cursor: "pointer",
   fontWeight: 500,
 };

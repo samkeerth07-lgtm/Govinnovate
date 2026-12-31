@@ -7,8 +7,8 @@ const S = {
   page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
   card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
   section: { marginBottom: 20 } as React.CSSProperties,
-  sectionTitle: { fontSize: 11.5, fontWeight: 600, color: "#787873", textTransform: "uppercase" as const, letterSpacing: 0.6, marginBottom: 6 },
-  sectionContent: { fontSize: 14, color: "#141413", lineHeight: 1.65 },
+  sectionTitle: { fontSize: 11.5, fontWeight: 600, color: "#64748B", textTransform: "uppercase" as const, letterSpacing: 0.6, marginBottom: 6 },
+  sectionContent: { fontSize: 14, color: "#0F172A", lineHeight: 1.65 },
 };
 
 interface Props { onNavigate: (s: Screen) => void; challengeId: number; }
@@ -84,8 +84,8 @@ export default function ChallengeOutput({ onNavigate, challengeId }: Props) {
         <div style={{ ...S.card, padding: 32 }}>
           {/* Title */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24, paddingBottom: 20, borderBottom: "1px solid #F3F4F6" }}>
-            <div style={{ width: 48, height: 48, borderRadius: 12, background: "#EEF0FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B4DFF" strokeWidth="2"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17"/></svg>
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17"/></svg>
             </div>
             <div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#111827", lineHeight: 1.3 }}>
@@ -120,7 +120,7 @@ export default function ChallengeOutput({ onNavigate, challengeId }: Props) {
             <div style={S.sectionTitle}>Key Performance Indicators (KPIs)</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               {(challenge?.kpis || []).map((k, index) => {
-                const color = ["#10B981", "#10B981", "#5B4DFF", "#5B4DFF", "#F59E0B", "#F59E0B", "#8B5CF6", "#8B5CF6"][index % 8];
+                const color = ["#10B981", "#10B981", "#2563EB", "#2563EB", "#F59E0B", "#F59E0B", "#0284C7", "#0284C7"][index % 8];
                 const prefix = k.direction === "decrease" ? "↓ " : "≥ ";
                 return (
                 <div key={k.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", background: "#F9FAFB", borderRadius: 8, border: "1px solid #F3F4F6" }}>

@@ -5,8 +5,8 @@ import { api } from "../lib/api";
 const S = {
   page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
   card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
-  label: { fontSize: 12.5, fontWeight: 600, color: "#141413", marginBottom: 6, display: "block" } as React.CSSProperties,
-  input: { width: "100%", padding: "9px 12px", border: "1px solid #CECEC7", borderRadius: 6, fontSize: 13.5, color: "#141413", outline: "none", background: "#fff" } as React.CSSProperties,
+  label: { fontSize: 12.5, fontWeight: 600, color: "#0F172A", marginBottom: 6, display: "block" } as React.CSSProperties,
+  input: { width: "100%", padding: "9px 12px", border: "1px solid #CBD5E1", borderRadius: 6, fontSize: 13.5, color: "#0F172A", outline: "none", background: "#fff" } as React.CSSProperties,
 };
 
 interface Props { onNavigate: (s: Screen, options?: NavigateOptions) => void; onSelectChallenge: (challengeId: number) => void; }
@@ -136,11 +136,11 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
                     aria-pressed={selectedTags.includes(tag)}
                     style={{
                       fontSize: 12,
-                      background: selectedTags.includes(tag) ? "#EBF3F5" : "#F7F7F5",
-                      color: selectedTags.includes(tag) ? "#0F4C5C" : "#52524E",
+                      background: selectedTags.includes(tag) ? "#EFF6FF" : "#F8FAFC",
+                      color: selectedTags.includes(tag) ? "#1D4ED8" : "#475569",
                       padding: "5px 10px",
                       borderRadius: 5,
-                      border: selectedTags.includes(tag) ? "1px solid #0F4C5C" : "1px solid #E4E4E0",
+                      border: selectedTags.includes(tag) ? "1px solid #BFDBFE" : "1px solid #E2E8F0",
                       fontWeight: 500,
                       cursor: "pointer",
                     }}
@@ -179,7 +179,7 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                     <div style={{
                       width: 32, height: 32, borderRadius: "50%",
-                      background: i === 0 ? "#5B4DFF" : "#F3F4F6",
+                      background: i === 0 ? "#2563EB" : "#F1F5F9",
                       border: i === 0 ? "none" : "2px solid #E5E7EB",
                       display: "flex", alignItems: "center", justifyContent: "center",
                       fontSize: 13, fontWeight: 700,
@@ -199,10 +199,10 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
             </div>
           </div>
 
-          <div style={{ ...S.card, padding: 20, background: "#EEF0FF", borderColor: "#C7C0FF" }}>
+          <div style={{ ...S.card, padding: 20, background: "#EFF6FF", borderColor: "#BFDBFE" }}>
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B4DFF" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <span style={{ fontSize: 13, fontWeight: 700, color: "#5B4DFF" }}>AI Tip</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#2563EB" }}>AI Tip</span>
             </div>
             <p style={{ fontSize: 12, color: "#4C3FCC", lineHeight: 1.6, margin: 0 }}>
               The more specific your problem description and expected outcomes, the better the AI can craft a targeted innovation challenge and match relevant startups.

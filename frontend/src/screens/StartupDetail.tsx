@@ -65,7 +65,7 @@ export default function StartupDetail({ onNavigate, startupId, challengeId }: Pr
   if (error) return <div style={S.page}><div style={{ color: "#B91C1C" }}>{error}</div></div>;
   if (!startup) return <div style={S.page}><div style={{ color: "#6B7280" }}>Loading startup details...</div></div>;
   const evalScores = [
-    { label: "Technical Capability", score: startup.technical_capability_score, color: "#5B4DFF" },
+    { label: "Technical Capability", score: startup.technical_capability_score, color: "#2563EB" },
     { label: "Scalability Potential", score: startup.scalability_score, color: "#10B981" },
     { label: "Government Experience", score: Math.min(100, 35 + startup.government_experience * 13), color: "#F59E0B" },
   ];
@@ -85,7 +85,7 @@ export default function StartupDetail({ onNavigate, startupId, challengeId }: Pr
             <div style={{ display: "flex", gap: 20, marginBottom: 24 }}>
               <div style={{
                 width: 60, height: 60, borderRadius: 8,
-                background: "#0F4C5C",
+                background: "#2563EB",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 20, fontWeight: 700, color: "#fff",
                 flexShrink: 0,
@@ -121,7 +121,7 @@ export default function StartupDetail({ onNavigate, startupId, challengeId }: Pr
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 {startup.technologies.split(";").map((t) => (
-                <span key={t} style={{ fontSize: 11, background: "#EEF0FF", color: "#5B4DFF", padding: "5px 12px", borderRadius: 99, fontWeight: 600 }}>{t}</span>
+                <span key={t} style={{ fontSize: 11, background: "#EFF6FF", color: "#2563EB", padding: "5px 12px", borderRadius: 99, fontWeight: 600 }}>{t}</span>
               ))}
             </div>
           </div>
@@ -154,14 +154,14 @@ export default function StartupDetail({ onNavigate, startupId, challengeId }: Pr
               {challengeId > 0 ? (
                 <>
                   {(!invitation || invitation.status === "DECLINED") && <textarea value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Optional message for the startup" rows={2} style={{ minWidth: 240, padding: 10, border: "1px solid #E5E7EB", borderRadius: 8, fontFamily: "inherit", fontSize: 12 }} />}
-                  <button onClick={inviteStartup} disabled={inviting || Boolean(invitation && invitation.status !== "DECLINED")} style={{ background: inviting || (invitation && invitation.status !== "DECLINED") ? "#A5B4FC" : "#5B4DFF", color: "#fff", border: "none", borderRadius: 8, padding: "11px 24px", fontSize: 13, fontWeight: 700, cursor: inviting || (invitation && invitation.status !== "DECLINED") ? "default" : "pointer", fontFamily: "'Inter', sans-serif" }}>
+                  <button onClick={inviteStartup} disabled={inviting || Boolean(invitation && invitation.status !== "DECLINED")} style={{ background: inviting || (invitation && invitation.status !== "DECLINED") ? "#93C5FD" : "#2563EB", color: "#fff", border: "none", borderRadius: 8, padding: "11px 24px", fontSize: 13, fontWeight: 700, cursor: inviting || (invitation && invitation.status !== "DECLINED") ? "default" : "pointer", fontFamily: "'Inter', sans-serif" }}>
                     {inviting ? "Sending invitation..." : invitation && invitation.status !== "DECLINED" ? "Invitation Sent" : invitation ? "Invite Again" : "Invite to Pilot"}
                   </button>
                   {invitation && <span style={{ alignSelf: "center", fontSize: 12, fontWeight: 700, color: invitation.status === "ACCEPTED" ? "#047857" : "#92400E" }}>Status: {invitation.status}</span>}
                   {invitation?.status === "CLARIFICATION_REQUESTED" && <button type="button" onClick={respondToClarification} style={{ background: "#FFF7ED", color: "#9A3412", border: "1px solid #FED7AA", borderRadius: 8, padding: "11px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Respond to Clarification</button>}
                 </>
               ) : (
-                <button onClick={() => onNavigate("challenges")} style={{ background: "#5B4DFF", color: "#fff", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>
+                <button onClick={() => onNavigate("challenges")} style={{ background: "#2563EB", color: "#fff", border: "none", borderRadius: 8, padding: "11px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>
                   Select a Challenge to Invite
                 </button>
               )}
