@@ -49,10 +49,17 @@ export default function PilotDashboard({ onNavigate, pilotId, role }: Props) {
   const isPilotRole = role === "pilot";
   const [pilot, setPilot] = useState<{ status: string; start_date: string; end_date: string; current_day: number; days_remaining: number; progress_percentage: number; milestones_completed: number; total_milestones: number; issues_flagged: number; evaluation_available: boolean } | null>(null);
   const [pilotContext, setPilotContext] = useState<{ challenge: { title: string; location: string }; startup: { startup_name: string }; milestones: { id: number; name: string; status: string }[] } | null>(null);
-  const [kpis, setKpis] = useState<{ name: string; baseline: number | null; target: number | null; current_value: number | null; unit: string; achievement_percentage: number | null; improvement: number | null; target_status: string; status: string; direction: string; trend: number[] }[]>([]);
+  const [kpis, setKpis] = useState<{ kpi_id: number; name: string; baseline: number | null; target: number | null; current_value: number | null; unit: string; achievement_percentage: number | null; improvement: number | null; target_status: string; status: string; direction: string; trend: number[]; sources?: string[]; measurement_count?: number; last_measured_at?: string | null }[]>([]);
   const [issues, setIssues] = useState<{ details: string; severity: string; status: string }[]>([]);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
+  const [telemetryCsv, setTelemetryCsv] = useState<File | null>(null);
+  const [telemetryStatus, setTelemetryStatus] = useState("");
+  const [manualKpiId, setManualKpiId] = useState<number>(0);
+  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [manualValue, setManualValue] = useState("");
+  const [manualNotes, setManualNotes] = useState("");
+  const [savingTelemetry, setSavingTelemetry] = useState(false);
   const [checkpoints, setCheckpoints] = useState<{ id: number; checkpoint_number: number; checkpoint_day: number; title: string; objective: string; target: string; scheduled_date: string; status: string; verification_status: string; required_evidence_count: number; evidence_count: number; submitted_evidence_count: number; verified_evidence_count: number; decision: string | null; reason: string; comments: string; intervention: string }[]>([]);
   const [decidingId, setDecidingId] = useState<number | null>(null);
   const [evidenceFiles, setEvidenceFiles] = useState<Record<number, File>>({});
@@ -64,6 +71,7 @@ export default function PilotDashboard({ onNavigate, pilotId, role }: Props) {
     const [pilotDetails, kpiDetails, issueDetails, contextDetails, checkpointDetails] = await Promise.all([api<typeof pilot>(`/api/pilots/${pilotId}`), api<typeof kpis>(`/api/pilots/${pilotId}/kpis`), api<typeof issues>(`/api/pilots/${pilotId}/issues`), api<typeof pilotContext>(`/api/pilots/${pilotId}/plan`), api<typeof checkpoints>(`/api/pilots/${pilotId}/checkpoints`)]);
     setPilot(pilotDetails);
     setKpis(kpiDetails);
+    if (kpiDetails.length) setManualKpiId((current) => current || kpiDetails[0].kpi_id);
     setIssues(issueDetails);
     setPilotContext(contextDetails);
     setCheckpoints(checkpointDetails);
@@ -143,6 +151,68 @@ export default function PilotDashboard({ onNavigate, pilotId, role }: Props) {
     }
   }
 
+  async function uploadTelemetryCsv() {
+    if (!telemetryCsv) return;
+    setSavingTelemetry(true);
+    setTelemetryStatus("");
+    try {
+      const formData = new FormData();
+      formData.append("file", telemetryCsv);
+      const result = await api<{ measurements_stored: number; affected_kpis: string[] }>(`/api/pilots/${pilotId}/data`, { method: "POST", body: formData });
+      setTelemetryStatus(`Uploaded ${result.measurements_stored} measurement(s) across ${result.affected_kpis.length} KPI(s).`);
+      setTelemetryCsv(null);
+      await refreshDashboard();
+    } catch (err) {
+      setTelemetryStatus(err instanceof Error ? err.message : "CSV upload failed.");
+    } finally {
+      setSavingTelemetry(false);
+    }
+  }
+
+  async function downloadCsvTemplate() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/pilots/${pilotId}/data/template`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("govinnovate.token") || ""}` },
+      });
+      if (!response.ok) throw new Error("Template download failed");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `pilot-${pilotId}-kpi-template.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setTelemetryStatus("Unable to download CSV template.");
+    }
+  }
+
+  async function submitManualMeasurement(event: React.FormEvent) {
+    event.preventDefault();
+    if (!manualKpiId || manualValue.trim() === "") return;
+    setSavingTelemetry(true);
+    setTelemetryStatus("");
+    try {
+      await api(`/api/pilots/${pilotId}/kpis/measurements`, {
+        method: "POST",
+        body: JSON.stringify({
+          kpi_id: manualKpiId,
+          date: manualDate,
+          value: Number(manualValue),
+          notes: manualNotes,
+        }),
+      });
+      setManualValue("");
+      setManualNotes("");
+      setTelemetryStatus("Measurement recorded.");
+      await refreshDashboard();
+    } catch (err) {
+      setTelemetryStatus(err instanceof Error ? err.message : "Unable to record measurement.");
+    } finally {
+      setSavingTelemetry(false);
+    }
+  }
+
   function exportReport() {
     const report = { pilot, challenge: pilotContext?.challenge, startup: pilotContext?.startup, kpis, issues, milestones: pilotContext?.milestones };
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
@@ -157,12 +227,14 @@ export default function PilotDashboard({ onNavigate, pilotId, role }: Props) {
   const selectedCheckpoint = checkpoints.find((checkpoint) => checkpoint.id === selectedCheckpointId) || null;
   const selectedEvidence = selectedCheckpoint ? evidence[selectedCheckpoint.id] || [] : [];
   const currentCheckpoint = checkpoints.find((checkpoint) => ["IN_PROGRESS", "NEEDS_CORRECTION", "SUBMITTED"].includes(checkpoint.status)) || checkpoints.find((checkpoint) => !["COMPLETED", "VERIFIED"].includes(checkpoint.status));
-  const fuelKpi = kpis.find((kpi) => kpi.name.toLowerCase().includes("fuel"));
-  const missedKpi = kpis.find((kpi) => kpi.name.toLowerCase().includes("missed"));
-  const efficiencyKpi = kpis.find((kpi) => kpi.name.toLowerCase().includes("efficiency"));
-  const chartLength = Math.max(fuelKpi?.trend.length || 0, missedKpi?.trend.length || 0, efficiencyKpi?.trend.length || 0);
-  const chartData = Array.from({ length: chartLength }, (_, index) => ({ week: `M${index + 1}`, fuel: fuelKpi?.trend[index] || 0, missed: missedKpi?.trend[index] || 0, efficiency: efficiencyKpi?.trend[index] || 0 }));
-  const chartSeries = chartData.length > 1 ? chartData : [...chartData, ...(chartData.length ? [{ ...chartData[0], week: "Current" }] : [])];
+  const trendColors = ["#10B981", "#5B4DFF", "#F59E0B", "#EC4899"];
+  const chartedKpis = kpis.slice(0, 4).map((kpi, idx) => ({
+    ...kpi,
+    color: trendColors[idx % trendColors.length],
+    series: kpi.trend.length === 1 ? [kpi.trend[0], kpi.trend[0]] : kpi.trend,
+    maxScale: Math.max(100, ...(kpi.trend.length ? kpi.trend : [0]), kpi.target || 0, kpi.baseline || 0),
+  }));
+  const maxTrendPoints = Math.max(0, ...chartedKpis.map((item) => item.series.length));
   return (
     <div style={S.page}>
       <BackButton onNavigate={onNavigate} screen="pilots" />
@@ -294,53 +366,101 @@ export default function PilotDashboard({ onNavigate, pilotId, role }: Props) {
             </div>
             <div>
               <div style={{ height: 7, background: "#E5E7EB", borderRadius: 99, overflow: "hidden" }}>
-                <div style={{ width: `${Math.min(100, kpi.achievement_percentage || 0)}%`, height: "100%", background: kpi.status === "on_track" ? "#10B981" : "#F59E0B", borderRadius: 99, transition: "width 0.4s ease" }}/>
+                <div style={{ width: `${Math.min(100, kpi.achievement_percentage || 0)}%`, height: "100%", background: ["SUCCESS", "ON_TRACK", "NEAR_TARGET"].includes(kpi.status) ? "#10B981" : "#F59E0B", borderRadius: 99, transition: "width 0.4s ease" }}/>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, color: "#9CA3AF" }}>
                 <span>Baseline {kpi.baseline ?? "Not specified"}{kpi.baseline === null ? "" : formatKpiUnit(kpi.unit)}</span>
                 <span>{kpi.improvement === null ? "Waiting for pilot data" : `${kpi.improvement}% improvement · ${kpi.status.replaceAll("_", " ")}`}</span>
+              </div>
+              <div style={{ marginTop: 4, fontSize: 10, color: "#6B7280" }}>
+                Telemetry: {kpi.measurement_count || 0} reading(s){kpi.sources?.length ? ` (${kpi.sources.join(", ")})` : ""}
               </div>
             </div>
           </div>
         ))}
       </div>
 
+      {/* Pilot Telemetry & Data Ingestion */}
+      <div style={{ ...S.card, padding: 24, marginBottom: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>Pilot Telemetry & KPI Measurements</div>
+            <div style={{ fontSize: 12, color: "#6B7280", marginTop: 3 }}>
+              {isPilotRole
+                ? "Upload real KPI telemetry CSVs or log individual measurements for government review."
+                : "Live KPI measurements ingested from pilot coordinator CSV uploads and manual entries."}
+            </div>
+          </div>
+          <button type="button" onClick={downloadCsvTemplate} style={{ background: "#F3F4F6", color: "#374151", border: "1px solid #E5E7EB", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+            Download KPI CSV Template
+          </button>
+        </div>
+
+        {isPilotRole && kpis.length > 0 && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, paddingTop: 12, borderTop: "1px solid #F3F4F6" }}>
+            <div style={{ background: "#F9FAFB", padding: 14, borderRadius: 8, border: "1px solid #E5E7EB" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 8 }}>Upload Telemetry CSV</div>
+              <input type="file" accept=".csv" onChange={(e) => setTelemetryCsv(e.target.files?.[0] || null)} style={{ fontSize: 12, width: "100%", marginBottom: 10 }} />
+              <button type="button" disabled={!telemetryCsv || savingTelemetry} onClick={uploadTelemetryCsv} style={{ background: telemetryCsv ? "#5B4DFF" : "#D1D5DB", color: "#fff", border: 0, borderRadius: 6, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: telemetryCsv ? "pointer" : "not-allowed" }}>
+                {savingTelemetry ? "Uploading..." : "Ingest CSV Measurements"}
+              </button>
+            </div>
+            <form onSubmit={submitManualMeasurement} style={{ background: "#F9FAFB", padding: 14, borderRadius: 8, border: "1px solid #E5E7EB", display: "grid", gridTemplateColumns: "1.4fr 1fr 0.8fr auto", gap: 8, alignItems: "end" }}>
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#6B7280", marginBottom: 4 }}>KPI</label>
+                <select value={manualKpiId} onChange={(e) => setManualKpiId(Number(e.target.value))} style={{ width: "100%", padding: "7px 8px", borderRadius: 6, border: "1px solid #D1D5DB", fontSize: 12 }}>
+                  {kpis.map((item) => <option key={item.kpi_id} value={item.kpi_id}>{item.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#6B7280", marginBottom: 4 }}>Date</label>
+                <input type="date" value={manualDate} onChange={(e) => setManualDate(e.target.value)} required style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #D1D5DB", fontSize: 12 }} />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#6B7280", marginBottom: 4 }}>Value</label>
+                <input type="number" step="any" value={manualValue} onChange={(e) => setManualValue(e.target.value)} placeholder="0.0" required style={{ width: "100%", padding: "7px 8px", borderRadius: 6, border: "1px solid #D1D5DB", fontSize: 12 }} />
+              </div>
+              <button type="submit" disabled={savingTelemetry} style={{ background: "#111827", color: "#fff", border: 0, borderRadius: 6, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                Record
+              </button>
+            </form>
+          </div>
+        )}
+        {telemetryStatus && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 600, color: telemetryStatus.toLowerCase().includes("fail") || telemetryStatus.toLowerCase().includes("unable") ? "#B91C1C" : "#047857" }}>{telemetryStatus}</div>}
+      </div>
+
       {/* Charts + Activity */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 20 }}>
         {/* Trend chart */}
         <div style={{ ...S.card, padding: 24 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>KPI Trend (6 Weeks)</div>
-            <div style={{ display: "flex", gap: 16, fontSize: 12 }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 5, color: "#10B981", fontWeight: 600 }}><span style={{ width: 12, height: 3, background: "#10B981", borderRadius: 2, display: "inline-block" }}/> Fuel</span>
-              <span style={{ display: "flex", alignItems: "center", gap: 5, color: "#5B4DFF", fontWeight: 600 }}><span style={{ width: 12, height: 3, background: "#5B4DFF", borderRadius: 2, display: "inline-block" }}/> Missed Pickups</span>
-              <span style={{ display: "flex", alignItems: "center", gap: 5, color: "#F59E0B", fontWeight: 600 }}><span style={{ width: 12, height: 3, background: "#F59E0B", borderRadius: 2, display: "inline-block" }}/> Efficiency</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>KPI Trend Over Recorded Measurements</div>
+            <div style={{ display: "flex", gap: 16, fontSize: 12, flexWrap: "wrap" }}>
+              {chartedKpis.map((item) => (
+                <span key={item.kpi_id} style={{ display: "flex", alignItems: "center", gap: 5, color: item.color, fontWeight: 600 }}>
+                  <span style={{ width: 12, height: 3, background: item.color, borderRadius: 2, display: "inline-block" }} />
+                  {item.name}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* Chart area */}
-          <div style={{ position: "relative" }}>
-            {/* Y-axis labels */}
-            <div style={{ display: "flex", gap: 0 }}>
-              <div style={{ width: 36, display: "flex", flexDirection: "column", justifyContent: "space-between", height: 80, fontSize: 10, color: "#9CA3AF", paddingRight: 4 }}>
-                <span>40%</span><span>20%</span><span>0%</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {chartedKpis.map((item) => (
+              <div key={item.kpi_id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ width: 140, fontSize: 11, fontWeight: 600, color: "#4B5563", flexShrink: 0 }}>{item.name}</div>
+                <div style={{ flex: 1 }}>
+                  <TrendLine data={item.series} color={item.color} max={item.maxScale} />
+                </div>
               </div>
-              <div style={{ flex: 1 }}>
-                <TrendLine data={chartSeries.map(d => d.missed)} color="#5B4DFF" max={100}/>
+            ))}
+            {maxTrendPoints > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", marginLeft: 152, marginTop: 4 }}>
+                {Array.from({ length: maxTrendPoints }, (_, index) => (
+                  <span key={index} style={{ fontSize: 11, color: "#9CA3AF" }}>M{index + 1}</span>
+                ))}
               </div>
-            </div>
-            <div style={{ marginLeft: 36 }}>
-              <TrendLine data={chartSeries.map(d => d.fuel)} color="#10B981" max={100}/>
-            </div>
-            <div style={{ marginLeft: 36 }}>
-              <TrendLine data={chartSeries.map(d => d.efficiency)} color="#F59E0B" max={100}/>
-            </div>
-            {/* X-axis labels */}
-            <div style={{ display: "flex", justifyContent: "space-between", marginLeft: 36, marginTop: 8 }}>
-              {chartSeries.map(d => (
-                <span key={d.week} style={{ fontSize: 11, color: "#9CA3AF" }}>{d.week}</span>
-              ))}
-            </div>
+            )}
           </div>
         </div>
 

@@ -1,6 +1,9 @@
+from collections import Counter
+import math
 import re
 from difflib import SequenceMatcher
 
+from .ai_service import _resolve_openai_config, compute_text_embeddings, rerank_startup_candidates
 from .models import Challenge, Startup
 
 MIN_RECOMMENDATION_SCORE = 60
@@ -105,6 +108,77 @@ DOMAIN_CAPABILITIES = {
 def _tokens(value: str) -> set[str]:
     """Extract normalized tokens from text."""
     return set(re.findall(r"[a-z0-9]+", value.lower()))
+
+
+def _token_list(value: str) -> list[str]:
+    """Extract normalized token sequence including bigrams for TF-IDF vectorization."""
+    words = re.findall(r"[a-z0-9]+", value.lower())
+    bigrams = [f"{words[i]}_{words[i + 1]}" for i in range(len(words) - 1)]
+    return words + bigrams
+
+
+def _cosine_similarity(vec_a: dict[str, float], vec_b: dict[str, float]) -> float:
+    """Compute cosine similarity between two sparse TF-IDF vectors."""
+    if not vec_a or not vec_b:
+        return 0.0
+    shared = set(vec_a) & set(vec_b)
+    if not shared:
+        return 0.0
+    dot = sum(vec_a[term] * vec_b[term] for term in shared)
+    norm_a = math.sqrt(sum(val * val for val in vec_a.values()))
+    norm_b = math.sqrt(sum(val * val for val in vec_b.values()))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return max(0.0, min(1.0, dot / (norm_a * norm_b)))
+
+
+def _dense_cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
+    """Compute cosine similarity between two dense embedding vectors."""
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 0.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return max(0.0, min(1.0, dot / (norm_a * norm_b)))
+
+
+class TfidfCorpus:
+    """Corpus-level TF-IDF index over startup documents for vector similarity ranking."""
+
+    def __init__(self, startups: list[Startup]) -> None:
+        self.doc_count = max(len(startups), 1)
+        doc_freq: Counter[str] = Counter()
+        self.startup_vectors: dict[int, dict[str, float]] = {}
+        raw_counts: dict[int, Counter[str]] = {}
+        for startup in startups:
+            text = f"{startup.startup_name} {startup.problem_domains} {startup.industry} {startup.technologies} {startup.description} {startup.previous_deployments}"
+            counts = Counter(_token_list(text))
+            raw_counts[startup.id] = counts
+            for term in counts:
+                doc_freq[term] += 1
+        self.idf = {
+            term: math.log((1 + self.doc_count) / (1 + freq)) + 1.0
+            for term, freq in doc_freq.items()
+        }
+        for startup_id, counts in raw_counts.items():
+            total = sum(counts.values()) or 1
+            self.startup_vectors[startup_id] = {
+                term: (count / total) * self.idf.get(term, 1.0)
+                for term, count in counts.items()
+            }
+
+    def vectorize(self, text: str) -> dict[str, float]:
+        counts = Counter(_token_list(text))
+        total = sum(counts.values()) or 1
+        return {
+            term: (count / total) * self.idf.get(term, 1.0)
+            for term, count in counts.items()
+        }
+
+    def similarity(self, query_vec: dict[str, float], startup_id: int) -> float:
+        return _cosine_similarity(query_vec, self.startup_vectors.get(startup_id, {}))
 
 
 def _concepts(words: set[str]) -> set[str]:
@@ -510,10 +584,16 @@ def _generate_explanation(startup: Startup, match_level: str, scores: dict[str, 
     return base
 
 
-def score_startup(challenge: Challenge, startup: Startup) -> dict[str, float | str | list[str] | dict[str, float]]:
+def score_startup(
+    challenge: Challenge,
+    startup: Startup,
+    tfidf_corpus: TfidfCorpus | None = None,
+    challenge_vec: dict[str, float] | None = None,
+) -> dict[str, float | str | list[str] | dict[str, float]]:
     """
     Comprehensive scoring of startup match against challenge.
-    Returns detailed scores, explanations, and reasoning.
+    Combines TF-IDF vector cosine similarity (when corpus is supplied) with
+    domain, capability, technology, readiness, and cost factors.
     """
     # Calculate component scores
     scores = {
@@ -527,10 +607,18 @@ def score_startup(challenge: Challenge, startup: Startup) -> dict[str, float | s
         "technical_capability": _score_technical_capability(startup),
         "scalability": _score_scalability(startup),
     }
-    
+
     # Calculate weighted total score
-    total_score = round(sum(scores[key] * WEIGHTS[key] for key in WEIGHTS), 2)
-    
+    rule_score = round(sum(scores[key] * WEIGHTS[key] for key in WEIGHTS), 2)
+    vector_similarity = 0.0
+    if tfidf_corpus is not None and challenge_vec is not None:
+        vector_similarity = round(tfidf_corpus.similarity(challenge_vec, startup.id) * 100, 2)
+        # Blend corpus vector similarity with rule-based score while respecting domain gate
+        domain_factor = 1.0 if scores["problem_domain"] > 0 else 0.35
+        total_score = round(min(100.0, rule_score * 0.85 + vector_similarity * 0.15 * domain_factor), 2)
+    else:
+        total_score = rule_score
+
     # Determine match level
     if total_score >= 80:
         match_level = "Strong Match"
@@ -538,24 +626,141 @@ def score_startup(challenge: Challenge, startup: Startup) -> dict[str, float | s
         match_level = "Partial Match"
     else:
         match_level = "Not Suitable"
-    
+
     # Generate strengths and gaps
     strengths = _generate_strengths(challenge, startup, scores)
     gaps = _generate_gaps(challenge, startup, scores)
-    
+
     # Generate explanation
     explanation = _generate_explanation(startup, match_level, scores, strengths, gaps)
-    
+
     # Security score (not weighted in total but included for reference)
     security_score = _score_security(startup)
-    
+
     return {
         "ai_match_score": total_score,
         "overall_match_score": total_score,
+        "vector_similarity": vector_similarity,
         "match_level": match_level,
         "score_breakdown": scores,
         "strengths": strengths,
         "gaps": gaps,
         "explanation": explanation,
         "security": security_score,
+    }
+
+
+def rank_startups(
+    challenge: Challenge,
+    all_startups: list[Startup],
+    filtered_startups: list[Startup],
+    minimum_score: float,
+    use_ai: bool = True,
+) -> dict[str, object]:
+    """
+    Rank startups using a hybrid pipeline:
+    1. Corpus TF-IDF cosine similarity + weighted domain/capability/readiness scoring.
+    2. Optional OpenAI embeddings + LLM semantic reranking on top candidates when configured.
+    """
+    corpus = TfidfCorpus(all_startups)
+    challenge_text = f"{challenge.title} {challenge.problem_description} {challenge.objectives} {challenge.expected_outcome}"
+    challenge_vec = corpus.vectorize(challenge_text)
+
+    scored_candidates: list[tuple[Startup, dict]] = []
+    for startup in filtered_startups:
+        result = score_startup(challenge, startup, tfidf_corpus=corpus, challenge_vec=challenge_vec)
+        scored_candidates.append((startup, result))
+
+    scored_candidates.sort(key=lambda item: item[1]["ai_match_score"], reverse=True)
+
+    matching_mode = "vector_rule_fallback"
+    matching_engine = "TF-IDF Vector Similarity + Weighted Rule Scoring (Fallback)"
+    fallback_reason: str | None = None
+
+    if not use_ai:
+        fallback_reason = "disabled"
+    elif _resolve_openai_config() is None:
+        fallback_reason = "missing_api_key"
+    else:
+        top_slice = scored_candidates[:12]
+        top_texts = [
+            f"{startup.startup_name} | {startup.industry} | {startup.problem_domains} | {startup.technologies} | {startup.description}"
+            for startup, _ in top_slice
+        ]
+        embeddings = compute_text_embeddings([challenge_text, *top_texts]) if top_slice else None
+        if embeddings and len(embeddings) == len(top_slice) + 1:
+            query_emb = embeddings[0]
+            for (startup, result), doc_emb in zip(top_slice, embeddings[1:]):
+                emb_sim = round(_dense_cosine_similarity(query_emb, doc_emb) * 100, 2)
+                result["vector_similarity"] = emb_sim
+                domain_factor = 1.0 if result["score_breakdown"]["problem_domain"] > 0 else 0.4
+                result["ai_match_score"] = round(min(100.0, result["ai_match_score"] * 0.8 + emb_sim * 0.2 * domain_factor), 2)
+                result["overall_match_score"] = result["ai_match_score"]
+
+        challenge_summary = {
+            "title": challenge.title,
+            "problem_description": challenge.problem_description,
+            "objectives": challenge.objectives,
+            "expected_outcome": challenge.expected_outcome,
+            "location": challenge.location,
+            "budget_lakh": round(challenge.budget / 100000, 2),
+        }
+        candidate_payload = [
+            {
+                "startup_id": startup.startup_id,
+                "startup_name": startup.startup_name,
+                "industry": startup.industry,
+                "problem_domains": startup.problem_domains,
+                "technologies": startup.technologies,
+                "description": startup.description[:350],
+                "pilot_ready": startup.pilot_ready,
+                "government_experience": startup.government_experience,
+                "estimated_pilot_cost_lakh": startup.estimated_pilot_cost_lakh,
+                "base_score": result["ai_match_score"],
+            }
+            for startup, result in top_slice
+        ]
+        reranked = rerank_startup_candidates(challenge_summary, candidate_payload)
+        if reranked or embeddings:
+            matching_mode = "ai_hybrid"
+            if reranked and embeddings:
+                matching_engine = "OpenAI Embeddings + LLM Reranking & Weighted Scoring"
+            elif reranked:
+                matching_engine = "LLM Semantic Reranking + TF-IDF Vector & Weighted Scoring"
+            else:
+                matching_engine = "OpenAI Embeddings + Weighted Scoring"
+            if reranked:
+                for startup, result in top_slice:
+                    ai_eval = reranked.get(startup.startup_id)
+                    if not ai_eval:
+                        continue
+                    blended = round(min(100.0, result["ai_match_score"] * 0.72 + ai_eval["semantic_score"] * 0.28), 2)
+                    result["ai_match_score"] = blended
+                    result["overall_match_score"] = blended
+                    if blended >= 80:
+                        result["match_level"] = "Strong Match"
+                    elif blended >= MIN_RECOMMENDATION_SCORE:
+                        result["match_level"] = "Partial Match"
+                    else:
+                        result["match_level"] = "Not Suitable"
+                    if ai_eval["explanation"]:
+                        result["explanation"] = ai_eval["explanation"]
+                    if ai_eval["strengths"]:
+                        result["strengths"] = ai_eval["strengths"]
+                    if ai_eval["gaps"]:
+                        result["gaps"] = ai_eval["gaps"]
+        else:
+            fallback_reason = "api_unavailable"
+
+    ranked = [
+        (startup, result)
+        for startup, result in scored_candidates
+        if result["ai_match_score"] >= minimum_score
+    ]
+    ranked.sort(key=lambda item: item[1]["ai_match_score"], reverse=True)
+    return {
+        "ranked": ranked,
+        "matching_mode": matching_mode,
+        "matching_engine": matching_engine,
+        "fallback_reason": fallback_reason,
     }

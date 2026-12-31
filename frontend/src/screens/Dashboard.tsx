@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Screen } from "../App";
+import type { NavigateOptions, Screen } from "../App";
 import { api } from "../lib/api";
-import { getChallengeIcon, getActivityIcon, formatRelativeTime } from "../lib/iconMapping";
+import { getChallengeIcon } from "../lib/iconMapping";
 
 const S = {
   page: { padding: "32px 40px", minHeight: "100vh", backgroundColor: "#FAFBFC" } as React.CSSProperties,
@@ -27,7 +27,7 @@ const S = {
 };
 
 interface Props {
-  onNavigate: (s: Screen) => void;
+  onNavigate: (s: Screen, options?: NavigateOptions) => void;
   onSelectChallenge: (challengeId: number) => void;
   onSelectPilot?: (pilotId: number) => void;
   userName?: string;
@@ -63,17 +63,22 @@ type DashboardStats = {
   successful_pilots: number;
 };
 
-type Activity = {
+type DashboardActivity = {
   id: number;
   event_type: string;
   message: string;
-  challenge_id?: number;
-  pilot_id?: number;
+  challenge_id: number | null;
+  pilot_id: number | null;
   created_at: string;
 };
 
-// Simple Donut Chart Component
-function DonutChart({ data }: { data: Record<string, number> }) {
+function DonutChart({
+  data,
+  onSelectStatus,
+}: {
+  data: Record<string, number>;
+  onSelectStatus: (status: string) => void;
+}) {
   const total = Object.values(data).reduce((a, b) => a + b, 0);
   if (total === 0) return <div style={{ color: "#9CA3AF", fontSize: 14 }}>No pilots available</div>;
 
@@ -84,13 +89,14 @@ function DonutChart({ data }: { data: Record<string, number> }) {
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-      <svg width="120" height="120" viewBox="0 0 120 120">
+    <div style={{ display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
+      <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Pilots status distribution">
         {(() => {
           let currentAngle = -90;
           return Object.entries(data).map(([status, count]) => {
+            if (count === 0) return null;
             const percentage = count / total;
-            const sliceAngle = 360 * percentage;
+            const sliceAngle = Math.min(359.99, 360 * percentage);
             const startAngle = currentAngle;
             const endAngle = currentAngle + sliceAngle;
             const startRad = (startAngle * Math.PI) / 180;
@@ -106,15 +112,40 @@ function DonutChart({ data }: { data: Record<string, number> }) {
             currentAngle = endAngle;
 
             return (
-              <path key={status} d={path} fill={colors[status] || "#CCCCCC"} />
+              <path
+                key={status}
+                d={path}
+                fill={colors[status] || "#CCCCCC"}
+                style={{ cursor: "pointer" }}
+                onClick={() => onSelectStatus(status)}
+              >
+                <title>{`${status}: ${count}`}</title>
+              </path>
             );
           });
         })()}
       </svg>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Object.entries(data).map(([status, count]) => (
-          <div key={status} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            key={status}
+            type="button"
+            onClick={() => onSelectStatus(status)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              border: "1px solid transparent",
+              background: "transparent",
+              padding: "4px 8px",
+              borderRadius: 6,
+              cursor: "pointer",
+              textAlign: "left",
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "#F9FAFB"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
+          >
             <div
               style={{
                 width: 12,
@@ -126,39 +157,9 @@ function DonutChart({ data }: { data: Record<string, number> }) {
             <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>
               {status}: {count}
             </span>
-          </div>
+          </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-// Horizontal Bar Chart Component
-function BarChart({ data }: { data: Array<{ label: string; value: number }> }) {
-  if (data.length === 0) return <div style={{ color: "#9CA3AF", fontSize: 14 }}>No data available</div>;
-
-  const maxValue = Math.max(...data.map(d => d.value));
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {data.map((item, idx) => (
-        <div key={idx}>
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: "#374151" }}>{item.label}</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#111827" }}>{item.value}</span>
-          </div>
-          <div style={{ width: "100%", height: 24, backgroundColor: "#F3F4F6", borderRadius: 4, overflow: "hidden" }}>
-            <div
-              style={{
-                height: "100%",
-                backgroundColor: "#5B4DFF",
-                width: `${(item.value / maxValue) * 100}%`,
-                transition: "width 0.3s ease",
-              }}
-            />
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -172,7 +173,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
   });
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [pilots, setPilots] = useState<Pilot[]>([]);
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [activities, setActivities] = useState<DashboardActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -185,7 +186,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
           api<DashboardStats>("/api/dashboard"),
           api<Challenge[]>("/api/challenges"),
           api<Pilot[]>("/api/pilots"),
-          api<Activity[]>("/api/dashboard/activities"),
+          api<DashboardActivity[]>("/api/dashboard/activities").catch(() => [] as DashboardActivity[]),
         ]);
         setStats(dashboardStats);
         setChallenges(challengeList);
@@ -200,7 +201,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
     };
 
     loadDashboard();
-    const interval = window.setInterval(loadDashboard, 30000); // Refresh every 30 seconds
+    const interval = window.setInterval(loadDashboard, 30000);
     window.addEventListener("focus", loadDashboard);
 
     return () => {
@@ -210,34 +211,16 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
   }, []);
 
   const activeChallenges = challenges.filter(c => ["PUBLISHED", "PILOT_ACTIVE"].includes(c.status));
-  const latestChallenges = activeChallenges.slice(0, 3); // Only show 3 latest
+  const latestChallenges = activeChallenges.slice(0, 3);
 
   const formatBudget = (budget: number) => `₹${(budget / 100000).toLocaleString("en-IN")}L`;
   const formatDuration = (days: number) => `${Math.round(days / 30)} Months`;
 
-  // Aggregate pilot statuses
   const pilotStatusCounts: Record<string, number> = {
     ACTIVE: pilots.filter(p => p.status === "ACTIVE").length,
     COMPLETED: pilots.filter(p => p.status === "COMPLETED").length,
     STOPPED: pilots.filter(p => p.status === "STOPPED").length,
   };
-
-  // Aggregate challenges by department
-  const challengesByDept: Record<string, number> = {};
-  activeChallenges.forEach(c => {
-    const departmentName = c.department.trim();
-    const department = /^department of public works$/i.test(departmentName) || /^public works$/i.test(departmentName)
-      ? "Public Works"
-      : departmentName || "Unassigned";
-    challengesByDept[department] = (challengesByDept[department] || 0) + 1;
-  });
-
-  const departmentData = Object.entries(challengesByDept)
-    .map(([dept, count]) => ({ label: dept, value: count }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 5);
-
-  const activityFeed = activities.slice(0, 5);
 
   if (error) {
     return (
@@ -251,6 +234,53 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
       </div>
     );
   }
+
+  const statCards: {
+    label: string;
+    subtitle: string;
+    value: number;
+    color: string;
+    bg: string;
+    icon: string;
+    onActivate: () => void;
+  }[] = [
+    {
+      label: "Active Challenges",
+      subtitle: "Published Challenges",
+      value: stats.active_challenges,
+      color: "#5B4DFF",
+      bg: "#EEF0FF",
+      icon: "📋",
+      onActivate: () => onNavigate("challenges", { challengeFilter: "PUBLISHED" }),
+    },
+    {
+      label: "Startups in Database",
+      subtitle: "Verified Startups",
+      value: stats.startups_in_database,
+      color: "#10B981",
+      bg: "#ECFDF5",
+      icon: "🚀",
+      onActivate: () => onNavigate("startup-discovery", { directoryMode: true }),
+    },
+    {
+      label: "Active Pilots",
+      subtitle: "Ongoing Pilots",
+      value: stats.active_pilots,
+      color: "#F59E0B",
+      bg: "#FFFBEB",
+      icon: "▶",
+      onActivate: () => onNavigate("pilots"),
+    },
+    {
+      label: "Successful Pilots",
+      subtitle: "Completed & Scaled",
+      value: stats.successful_pilots,
+      color: "#8B5CF6",
+      bg: "#F5F3FF",
+      icon: "🏆",
+      onActivate: () => onNavigate("reports"),
+    },
+  ];
 
   return (
     <div style={S.page}>
@@ -266,18 +296,27 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
 
       {/* KPI Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, marginBottom: 32 }}>
-        {[
-          { label: "Active Challenges", subtitle: "Published Challenges", value: stats.active_challenges, color: "#5B4DFF", bg: "#EEF0FF" },
-          { label: "Startups in Database", subtitle: "Verified Startups", value: stats.startups_in_database, color: "#10B981", bg: "#ECFDF5" },
-          { label: "Active Pilots", subtitle: "Ongoing Pilots", value: stats.active_pilots, color: "#F59E0B", bg: "#FFFBEB" },
-          { label: "Successful Pilots", subtitle: "Completed Successfully", value: stats.successful_pilots, color: "#8B5CF6", bg: "#F5F3FF" },
-        ].map(stat => (
+        {statCards.map(stat => (
           <div
             key={stat.label}
-            role={stat.label === "Active Pilots" ? "button" : undefined}
-            tabIndex={stat.label === "Active Pilots" ? 0 : undefined}
-            onClick={stat.label === "Active Pilots" ? () => onNavigate("pilots") : undefined}
-            style={{ ...S.card, padding: 20, minHeight: 140, cursor: stat.label === "Active Pilots" ? "pointer" : "default" }}
+            role="button"
+            tabIndex={0}
+            onClick={stat.onActivate}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                stat.onActivate();
+              }
+            }}
+            style={{ ...S.card, padding: 20, minHeight: 140, cursor: "pointer", transition: "transform 0.15s ease, box-shadow 0.15s ease" }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(91,77,255,0.12)";
+              (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 4px rgba(0,0,0,0.05)";
+              (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+            }}
           >
             <div
               style={{
@@ -303,10 +342,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                   fontSize: 16,
                 }}
               >
-                {stat.label.includes("Challenge") && "📋"}
-                {stat.label.includes("Startup") && "🚀"}
-                {stat.label.includes("Active Pilot") && "▶"}
-                {stat.label.includes("Successful") && "🏆"}
+                {stat.icon}
               </div>
             </div>
             <div style={{ fontSize: 32, fontWeight: 700, color: "#111827", marginBottom: 4, lineHeight: 1 }}>
@@ -359,7 +395,7 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                     }}
                     onClick={() => {
                       onSelectChallenge(challenge.id);
-                      onNavigate("challenge-output");
+                      onNavigate("challenge-output", { challengeId: challenge.id });
                     }}
                     onMouseEnter={e => ((e.currentTarget as HTMLElement).style.backgroundColor = "#F9FAFB")}
                     onMouseLeave={e => ((e.currentTarget as HTMLElement).style.backgroundColor = "#fff")}
@@ -447,8 +483,8 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
                               justifyContent: "space-between",
                             }}
                           >
-                            <span style={{ fontSize: 12, fontWeight: 600, color: "#111827 " }}>PILOT RUNNING</span>
-                              <span style={{ fontSize: 12, color: "#6B7280" }}>
+                            <span style={{ fontSize: 12, fontWeight: 600, color: "#111827" }}>PILOT RUNNING</span>
+                            <span style={{ fontSize: 12, color: "#6B7280" }}>
                               Day {pilotForChallenge.current_day} / {Math.max(1, Math.round((new Date(pilotForChallenge.end_date).getTime() - new Date(pilotForChallenge.start_date).getTime()) / 86400000))}
                             </span>
                             <div style={{ width: 60, height: 6, backgroundColor: "#E5E7EB", borderRadius: 3, overflow: "hidden" }}>
@@ -497,79 +533,72 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
           )}
         </div>
 
-        {/* Recent Activity */}
-        <div style={{ ...S.card, padding: 20, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Recent Activity</h2>
-            <button
-              onClick={() => onNavigate("challenges")}
-              style={{
-                fontSize: 13,
-                color: "#5B4DFF",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontWeight: 600,
-                padding: 0,
-              }}
-            >
-              View All →
-            </button>
+        {/* Right Column: Recent Activity + Pilot Overview */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <div style={{ ...S.card, padding: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Pilots Status Overview</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate("pilots")}
+                style={{ fontSize: 12, color: "#5B4DFF", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+              >
+                Open Pilots →
+              </button>
+            </div>
+            <DonutChart
+              data={pilotStatusCounts}
+              onSelectStatus={(status) => onNavigate(status === "COMPLETED" ? "reports" : "pilots")}
+            />
           </div>
 
-          {activityFeed.length === 0 ? (
-            <div style={{ color: "#9CA3AF", fontSize: 13, textAlign: "center", padding: "16px 0" }}>
-              No recent activity
+          <div style={{ ...S.card, padding: 24, flex: 1 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0 }}>Recent Activity</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate("settings")}
+                style={{ fontSize: 12, color: "#5B4DFF", background: "none", border: "none", cursor: "pointer", fontWeight: 600, padding: 0 }}
+              >
+                Audit Log →
+              </button>
             </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
-              {activityFeed.map(activity => {
-                const iconConfig = getActivityIcon(activity);
-                return (
-                  <div key={activity.id} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                    <div
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 6,
-                        backgroundColor: iconConfig.bgColor,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 16,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {iconConfig.icon}
+            {activities.length === 0 ? (
+              <div style={{ color: "#9CA3AF", fontSize: 13 }}>No recent platform activity recorded.</div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {activities.slice(0, 5).map((activity) => (
+                  <button
+                    key={activity.id}
+                    type="button"
+                    onClick={() => {
+                      if (activity.pilot_id) {
+                        onSelectPilot?.(activity.pilot_id);
+                        onNavigate("pilot-dashboard", { pilotId: activity.pilot_id });
+                      } else if (activity.challenge_id) {
+                        onSelectChallenge(activity.challenge_id);
+                        onNavigate("challenge-output", { challengeId: activity.challenge_id });
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      border: "1px solid #F3F4F6",
+                      background: "#F9FAFB",
+                      cursor: activity.pilot_id || activity.challenge_id ? "pointer" : "default",
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "#111827" }}>{activity.message}</div>
+                    <div style={{ fontSize: 11, color: "#6B7280", marginTop: 3 }}>
+                      {new Date(activity.created_at).toLocaleString("en-IN")}
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 500, color: "#374151", lineHeight: 1.4 }}>{activity.message}</div>
-                      <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>{formatRelativeTime(activity.created_at)}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Analytics Cards Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
-        {/* Pilots Status Overview */}
-        <div style={{ ...S.card, padding: 24 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 20 }}>
-            Pilots Status Overview
-          </h2>
-          <DonutChart data={pilotStatusCounts} />
-        </div>
-
-        {/* Challenges by Department */}
-        <div style={{ ...S.card, padding: 24 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 20 }}>
-            Challenges by Department
-          </h2>
-          <BarChart data={departmentData} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -578,14 +607,14 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
         <h2 style={{ fontSize: 16, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 16 }}>Quick Actions</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
           {[
-            { label: "Create New Challenge", icon: "➕", action: "create-challenge" as Screen },
-            { label: "Discover Startups", icon: "🔍", action: "startup-discovery" as Screen },
-            { label: "View Pilot Dashboard", icon: "▶", action: "pilot-dashboard" as Screen },
-            { label: "View Reports", icon: "📊", action: "reports" as Screen },
+            { label: "Create New Challenge", icon: "➕", action: "create-challenge" as Screen, opts: {} },
+            { label: "Discover Startups", icon: "🔍", action: "startup-discovery" as Screen, opts: { directoryMode: false } },
+            { label: "View Pilot Dashboard", icon: "▶", action: "pilot-dashboard" as Screen, opts: {} },
+            { label: "View Reports", icon: "📊", action: "reports" as Screen, opts: {} },
           ].map(action => (
             <button
               key={action.label}
-              onClick={() => onNavigate(action.action)}
+              onClick={() => onNavigate(action.action, action.opts)}
               style={{
                 ...S.btn("#F3F4F6", "#374151"),
                 display: "flex",
@@ -612,17 +641,6 @@ export default function Dashboard({ onNavigate, onSelectChallenge, onSelectPilot
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Support Card */}
-      <div style={{ ...S.card, padding: 20, marginBottom: 24, display: "flex", alignItems: "center", justifyContent: "space-between", backgroundColor: "#F0F4FF" }}>
-        <div>
-          <h3 style={{ fontSize: 14, fontWeight: 700, color: "#111827", margin: 0, marginBottom: 4 }}>Need Help?</h3>
-          <p style={{ fontSize: 12, color: "#6B7280", margin: 0 }}>
-            Contact our support team for assistance with challenges, pilots, or reporting
-          </p>
-        </div>
-        <button style={{ ...S.btn("#5B4DFF", "#fff"), fontSize: 12 }}>Contact Support</button>
       </div>
 
       {/* Footer */}

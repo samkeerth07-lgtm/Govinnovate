@@ -81,6 +81,7 @@ export default function AuthScreen({ onAuthenticated, initialMessage = "" }: Pro
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, fontSize: 12 }}>
           {!isForgot && !isReset && <button onClick={() => setMode("forgot")} style={linkStyle}>Forgot password?</button>}
           {(isForgot || isReset) && <button onClick={() => setMode("login")} style={linkStyle}>Back to sign in</button>}
+          {!isForgot && !isReset && <a href="/demo" style={{ ...linkStyle, textDecoration: "none" }}>Open read-only demo</a>}
         </div>
       </section>
     </main>

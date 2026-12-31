@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Screen } from "../App";
+import type { NavigateOptions, Screen } from "../App";
 import { api } from "../lib/api";
 
 const S = {
@@ -9,7 +9,7 @@ const S = {
   input: { width: "100%", padding: "10px 14px", border: "1px solid #E5E7EB", borderRadius: 8, fontSize: 14, color: "#111827", fontFamily: "'Inter', sans-serif", outline: "none", background: "#fff" } as React.CSSProperties,
 };
 
-interface Props { onNavigate: (s: Screen) => void; onSelectChallenge: (challengeId: number) => void; }
+interface Props { onNavigate: (s: Screen, options?: NavigateOptions) => void; onSelectChallenge: (challengeId: number) => void; }
 
 export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props) {
   const [title, setTitle] = useState("");
@@ -17,7 +17,6 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [budget, setBudget] = useState("");
   const [duration, setDuration] = useState("");
   const availableTags = [
     "Smart Cities", "Waste Management", "AI/ML", "IoT", "Route Optimization",
@@ -31,7 +30,7 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
   const stages = ["Problem Definition", "Challenge Design", "AI Generation", "Review & Publish"];
 
   function buildInput() {
-    return { title, problem_description: description, department, location, expected_outcome: outcome, budget: Number(budget.replace(/,/g, "")), pilot_duration: Number(duration) };
+    return { title, problem_description: description, department, location, expected_outcome: outcome, budget: 1250000, pilot_duration: Number(duration), tags: selectedTags };
   }
 
   async function generateChallenge() {
@@ -39,10 +38,15 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
     setError("");
     try {
       const input = buildInput();
-      const analysis = await api<{ objectives?: string[]; suggested_kpis: { name: string; description?: string; direction?: string; unit?: string; baseline?: number | null; target?: number | null; measurement_method?: string; time_period?: string; approved?: boolean }[] }>("/api/challenges/analyze", { method: "POST", body: JSON.stringify(input) });
-      const challenge = await api<{ id: number }>("/api/challenges", { method: "POST", body: JSON.stringify({ ...input, objectives: (analysis.objectives || []).join(" "), kpis: analysis.suggested_kpis, ai_generated: true }) });
+      const analysis = await api<{ ai_generated?: boolean; analysis_mode?: string; analysis_label?: string; fallback_reason?: string | null; objectives?: string[]; suggested_kpis: { name: string; description?: string; direction?: string; unit?: string; baseline?: number | null; target?: number | null; measurement_method?: string; time_period?: string; approved?: boolean }[] }>("/api/challenges/analyze", { method: "POST", body: JSON.stringify(input) });
+      const challenge = await api<{ id: number }>("/api/challenges", { method: "POST", body: JSON.stringify({ ...input, objectives: (analysis.objectives || []).join(" "), kpis: analysis.suggested_kpis, ai_generated: Boolean(analysis.ai_generated) }) });
+      sessionStorage.setItem(`govinnovate.analysis.${challenge.id}`, JSON.stringify({
+        mode: analysis.analysis_mode || (analysis.ai_generated ? "ai" : "fallback"),
+        label: analysis.analysis_label || (analysis.ai_generated ? "AI-Powered Analysis" : "Deterministic Fallback Analysis"),
+        fallback_reason: analysis.fallback_reason || null,
+      }));
       onSelectChallenge(challenge.id);
-      onNavigate("ai-processing");
+      onNavigate("ai-processing", { challengeId: challenge.id });
     } catch {
       setError("Challenge could not be created. Please try again.");
     } finally {
@@ -56,7 +60,7 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
     try {
       const challenge = await api<{ id: number }>("/api/challenges", { method: "POST", body: JSON.stringify({ ...buildInput(), objectives: "", kpis: [], ai_generated: false }) });
       onSelectChallenge(challenge.id);
-      onNavigate("readiness-check");
+      onNavigate("readiness-check", { challengeId: challenge.id });
     } catch {
       setError("Draft could not be saved. Please check the required fields.");
     } finally {
@@ -110,24 +114,15 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
               <textarea style={{ ...S.input, height: 80, resize: "none", lineHeight: 1.5 }} value={outcome} onChange={(event) => setOutcome(event.target.value)}/>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <div>
-                <label style={S.label}>Budget (INR) *</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#6B7280", fontSize: 14 }}>₹</span>
-                  <input style={{ ...S.input, paddingLeft: 28 }} value={budget} onChange={(event) => setBudget(event.target.value)}/>
-                </div>
-              </div>
-              <div>
-                <label style={S.label}>Pilot Duration *</label>
-                <select style={{ ...S.input, cursor: "pointer" }} value={duration} onChange={(event) => setDuration(event.target.value)}>
-                  <option value="" disabled>Select duration</option>
-                  <option value="90">3 Months</option>
-                  <option value="180">6 Months</option>
-                  <option value="270">9 Months</option>
-                  <option value="365">12 Months</option>
-                </select>
-              </div>
+            <div>
+              <label style={S.label}>Pilot Duration *</label>
+              <select style={{ ...S.input, cursor: "pointer" }} value={duration} onChange={(event) => setDuration(event.target.value)}>
+                <option value="" disabled>Select duration</option>
+                <option value="90">3 Months</option>
+                <option value="180">6 Months</option>
+                <option value="270">9 Months</option>
+                <option value="365">12 Months</option>
+              </select>
             </div>
 
             <div>

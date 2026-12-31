@@ -13,15 +13,15 @@ from pathlib import Path
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db, SessionLocal
 from .auth_credentials import find_account_by_external_id, find_credential
-from .ai_service import analyze_challenge as run_ai_analysis
-from .matching_service import MIN_RECOMMENDATION_SCORE, _extract_required_domains, database_coverage, score_startup
+from .ai_service import analyze_challenge as run_ai_analysis, evaluate_pilot_summary
+from .matching_service import MIN_RECOMMENDATION_SCORE, _extract_required_domains, database_coverage, rank_startups, score_startup
 from .models import Activity, Approval, Challenge, Checkpoint, Evaluation, Evidence, KPI, Milestone, Notification, PasswordResetToken, Pilot, PilotInvitation, PilotIssue, PilotKPIData, Startup, StartupMatch, StartupSelection, User, UserSettings
 
 STARTUP_IMPORT_COLUMNS = {
@@ -60,6 +60,21 @@ def ensure_startup_seed() -> None:
             session.add(Startup(**values))
 
 
+def route_startups_to_pilot_one() -> None:
+    with SessionLocal.begin() as session:
+        pilot_account = session.scalar(select(User).where(User.external_id == "PILOT001", User.role == "pilot"))
+        if pilot_account is None:
+            credential = find_account_by_external_id("PILOT001")
+            if credential is None:
+                return
+            pilot_account = User(**credential, password_hash="")
+            session.add(pilot_account)
+            session.flush()
+
+        session.execute(text("UPDATE startups SET startup_user_external_id = 'PILOT001'"))
+        session.execute(text("UPDATE pilot_invitations SET startup_user_id = :pilot_user_id"), {"pilot_user_id": pilot_account.id})
+
+
 Base.metadata.create_all(engine)
 if engine.url.get_backend_name() == "sqlite":
     evaluation_columns = {column["name"] for column in inspect(engine).get_columns("evaluations")}
@@ -74,6 +89,8 @@ if engine.url.get_backend_name() == "sqlite":
             connection.execute(text("ALTER TABLE evaluations ADD COLUMN decision_at DATETIME"))
         if "decision_comments" not in evaluation_columns:
             connection.execute(text("ALTER TABLE evaluations ADD COLUMN decision_comments TEXT DEFAULT ''"))
+        if "evaluation_mode" not in evaluation_columns:
+            connection.execute(text("ALTER TABLE evaluations ADD COLUMN evaluation_mode VARCHAR(30) DEFAULT 'fallback'"))
         for column_name, column_sql in {
             "baseline_period": "TEXT DEFAULT ''",
             "baseline_source": "TEXT DEFAULT ''",
@@ -124,8 +141,14 @@ if engine.url.get_backend_name() == "sqlite":
             connection.execute(text("ALTER TABLE pilot_invitations ADD COLUMN government_response TEXT DEFAULT ''"))
 
 ensure_startup_seed()
+route_startups_to_pilot_one()
 app = FastAPI(title="GOVINNOVATE AI API", version="0.1.0")
-origins = [value.strip() for value in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:8443,http://127.0.0.1:5173,http://127.0.0.1:8443").split(",")]
+configured_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:8443,http://127.0.0.1:5173,http://127.0.0.1:8443")
+origins = [
+    origin if origin.startswith(("http://", "https://")) else f"https://{origin}"
+    for value in configured_origins.split(",")
+    if (origin := value.strip().rstrip("/"))
+]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -138,6 +161,14 @@ class ChallengeInput(BaseModel):
     expected_outcome: str = ""
     budget: float = Field(gt=0)
     pilot_duration: int = Field(gt=0)
+    tags: list[str] = Field(default_factory=list)
+
+
+class PilotKPIMeasurementInput(BaseModel):
+    kpi_id: int
+    date: date
+    value: float
+    notes: str = ""
 
 
 class KPIInput(BaseModel):
@@ -247,6 +278,7 @@ class ChangePasswordInput(BaseModel):
 
 
 AUTH_SECRET = os.getenv("GOVINNOVATE_AUTH_SECRET", "development-only-change-this-secret")
+DEMO_ACCESS_ENABLED = os.getenv("GOVINNOVATE_DEMO_ENABLED", "").strip().lower() in {"1", "true", "yes"}
 
 
 def password_hash(password: str, salt: bytes | None = None) -> str:
@@ -272,6 +304,14 @@ def create_token(user: User) -> str:
     return f"{encoded}.{signature}"
 
 
+def create_demo_token() -> str:
+    expires_at = int(datetime.utcnow().timestamp()) + 60 * 60
+    payload = f"0:demo@govinnovate.local:government:{expires_at}:demo".encode()
+    encoded = base64.urlsafe_b64encode(payload).decode().rstrip("=")
+    signature = hmac.new(AUTH_SECRET.encode(), encoded.encode(), hashlib.sha256).hexdigest()
+    return f"{encoded}.{signature}"
+
+
 def authenticated_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Authentication required")
@@ -282,11 +322,17 @@ def authenticated_user(authorization: str | None = Header(default=None), db: Ses
         if not hmac.compare_digest(signature, expected):
             raise ValueError
         payload = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode().split(":")
-        if len(payload) != 4 or int(payload[3]) < int(datetime.utcnow().timestamp()):
+        if len(payload) not in {4, 5} or int(payload[3]) < int(datetime.utcnow().timestamp()):
             raise ValueError
-        user = db.get(User, int(payload[0]))
-        if user is None or user.email != payload[1] or user.role != payload[2]:
-            user = None
+        if len(payload) == 5:
+            if payload != ["0", "demo@govinnovate.local", "government", payload[3], "demo"]:
+                raise ValueError
+            user = User(id=0, external_id="DEMO", full_name="Demo Visitor", email=payload[1], password_hash="", role=payload[2], is_active=True)
+            user.__dict__["_is_demo"] = True
+        else:
+            user = db.get(User, int(payload[0]))
+            if user is None or user.email != payload[1] or user.role != payload[2]:
+                user = None
     except (IndexError, ValueError, TypeError, UnicodeDecodeError, binascii.Error):
         user = None
     if user is None or not user.is_active:
@@ -309,6 +355,7 @@ def require_role(expected: str):
 PRIVATE_API_EXCEPTIONS = {
     "/api/auth/login",
     "/api/auth/signup",
+    "/api/auth/demo",
     "/api/auth/forgot-password",
     "/api/auth/reset-password",
 }
@@ -320,9 +367,11 @@ async def authenticate_private_api(request: Request, call_next):
         authorization = request.headers.get("authorization")
         with SessionLocal() as db:
             try:
-                authenticated_user(authorization, db)
+                user = authenticated_user(authorization, db)
             except HTTPException as error:
                 return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
+        if user.is_demo and request.method not in {"GET", "HEAD"}:
+            return JSONResponse(status_code=403, content={"detail": "Demo access is read-only"})
     return await call_next(request)
 
 
@@ -481,9 +530,7 @@ websocket_clients: dict[int, set[WebSocket]] = {}
 
 
 def startup_account(startup: Startup, db: Session) -> User | None:
-    if not startup.startup_user_external_id:
-        suffix = int(startup.startup_id.split("-")[-1]) if startup.startup_id.startswith("ST-") and startup.startup_id.split("-")[-1].isdigit() else 2
-        startup.startup_user_external_id = "PILOT001" if suffix % 2 == 0 else "PILOT002"
+    startup.startup_user_external_id = "PILOT001"
     account = db.scalar(select(User).where(User.external_id == startup.startup_user_external_id, User.role == "pilot"))
     if account is not None:
         return account
@@ -716,7 +763,7 @@ def readiness() -> dict[str, str]:
 
 
 def user_json(user: User) -> dict:
-    return {"id": user.id, "external_id": user.external_id, "full_name": user.full_name, "email": user.email, "role": user.role}
+    return {"id": user.id, "external_id": user.external_id, "full_name": user.full_name, "email": user.email, "role": user.role, "is_demo": user.is_demo}
 
 
 @app.post("/api/auth/signup")
@@ -741,6 +788,17 @@ def login(payload: LoginInput, db: Session = Depends(get_db)) -> dict:
     db.commit()
     db.refresh(user)
     return {"user": user_json(user), "token": create_token(user)}
+
+
+@app.post("/api/auth/demo")
+def start_demo() -> dict:
+    if not DEMO_ACCESS_ENABLED:
+        raise HTTPException(404, "Demo access is not enabled")
+    if AUTH_SECRET == "development-only-change-this-secret" or len(AUTH_SECRET) < 32:
+        raise HTTPException(503, "Demo access requires a strong GOVINNOVATE_AUTH_SECRET")
+    demo_user = User(id=0, external_id="DEMO", full_name="Demo Visitor", email="demo@govinnovate.local", password_hash="", role="government", is_active=True)
+    demo_user.__dict__["_is_demo"] = True
+    return {"user": user_json(demo_user), "token": create_demo_token()}
 
 
 @app.get("/api/auth/me")
@@ -889,7 +947,8 @@ def get_startup(startup_id: str, db: Session = Depends(get_db), _: str = Depends
 @app.post("/api/challenges/analyze")
 def analyze_challenge(payload: ChallengeInput, _: str = Depends(require_role("government"))) -> dict:
     try:
-        analysis = {**run_ai_analysis(payload.model_dump()), "ai_generated": True}
+        raw_analysis = run_ai_analysis(payload.model_dump())
+        analysis = {**raw_analysis, "ai_generated": raw_analysis.get("analysis_mode") == "ai"}
         objectives = analysis.get("objectives", [])
         if isinstance(objectives, str):
             analysis["objectives"] = [objectives]
@@ -913,7 +972,7 @@ def analyze_challenge(payload: ChallengeInput, _: str = Depends(require_role("go
 
 @app.post("/api/challenges")
 def create_challenge(payload: ChallengeCreate, db: Session = Depends(get_db), _: str = Depends(require_role("government"))) -> dict:
-    challenge = Challenge(**payload.model_dump(exclude={"kpis"}))
+    challenge = Challenge(**payload.model_dump(exclude={"kpis", "tags"}))
     db.add(challenge)
     db.flush()
     for item in payload.kpis:
@@ -929,7 +988,7 @@ def update_challenge(challenge_id: int, payload: ChallengeCreate, db: Session = 
     challenge = db.get(Challenge, challenge_id)
     if challenge is None:
         raise HTTPException(404, "Challenge not found")
-    for key, value in payload.model_dump(exclude={"kpis"}).items():
+    for key, value in payload.model_dump(exclude={"kpis", "tags"}).items():
         setattr(challenge, key, value)
     for kpi in list(challenge.kpis):
         db.delete(kpi)
@@ -958,7 +1017,7 @@ def delete_challenge(challenge_id: int, db: Session = Depends(get_db), _: str = 
 def list_challenges(db: Session = Depends(get_db), _: str = Depends(require_role("government"))) -> list[dict]:
     challenges = []
     for item in db.scalars(select(Challenge).order_by(Challenge.created_at.desc())):
-        challenges.append({"id": item.id, "title": item.title, "problem_description": item.problem_description, "department": item.department, "location": item.location, "status": item.status, "budget": item.budget, "pilot_duration": item.pilot_duration, "created_at": item.created_at, "pilot_count": db.scalar(select(func.count(Pilot.id)).where(Pilot.challenge_id == item.id)) or 0})
+        challenges.append({"id": item.id, "title": item.title, "problem_description": item.problem_description, "department": item.department, "location": item.location, "status": item.status, "budget": item.budget, "pilot_duration": item.pilot_duration, "ai_generated": item.ai_generated, "created_at": item.created_at, "pilot_count": db.scalar(select(func.count(Pilot.id)).where(Pilot.challenge_id == item.id)) or 0})
     return challenges
 
 
@@ -967,7 +1026,7 @@ def get_challenge(challenge_id: int, db: Session = Depends(get_db), _: str = Dep
     challenge = db.get(Challenge, challenge_id)
     if challenge is None:
         raise HTTPException(404, "Challenge not found")
-    return {"id": challenge.id, "title": challenge.title, "problem_description": challenge.problem_description, "objectives": challenge.objectives, "department": challenge.department, "location": challenge.location, "expected_outcome": challenge.expected_outcome, "budget": challenge.budget, "pilot_duration": challenge.pilot_duration, "status": challenge.status, "kpis": [{key: getattr(kpi, key) for key in ("id", "name", "description", "direction", "unit", "baseline", "baseline_period", "baseline_source", "baseline_verified", "baseline_unavailable", "target", "measurement_method", "time_period", "approved")} for kpi in challenge.kpis]}
+    return {"id": challenge.id, "title": challenge.title, "problem_description": challenge.problem_description, "objectives": challenge.objectives, "department": challenge.department, "location": challenge.location, "expected_outcome": challenge.expected_outcome, "budget": challenge.budget, "pilot_duration": challenge.pilot_duration, "status": challenge.status, "ai_generated": challenge.ai_generated, "kpis": [{key: getattr(kpi, key) for key in ("id", "name", "description", "direction", "unit", "baseline", "baseline_period", "baseline_source", "baseline_verified", "baseline_unavailable", "target", "measurement_method", "time_period", "approved")} for kpi in challenge.kpis]}
 
 
 @app.get("/api/challenges/{challenge_id}/readiness")
@@ -1042,7 +1101,7 @@ def publish_challenge(challenge_id: int, db: Session = Depends(get_db), _: str =
 
 
 @app.get("/api/challenges/{challenge_id}/matches")
-def matches(challenge_id: int, minimum_score: float = Query(MIN_RECOMMENDATION_SCORE, ge=0, le=100), funding_stage: str | None = None, technology: str | None = None, industry: str | None = None, pilot_ready: bool | None = None, db: Session = Depends(get_db), _: str = Depends(require_role("government"))) -> dict:
+def matches(challenge_id: int, minimum_score: float = Query(MIN_RECOMMENDATION_SCORE, ge=0, le=100), funding_stage: str | None = None, technology: str | None = None, industry: str | None = None, pilot_ready: bool | None = None, use_ai: bool = True, db: Session = Depends(get_db), _: str = Depends(require_role("government"))) -> dict:
     challenge = db.get(Challenge, challenge_id)
     if challenge is None:
         raise HTTPException(404, "Challenge not found")
@@ -1059,14 +1118,8 @@ def matches(challenge_id: int, minimum_score: float = Query(MIN_RECOMMENDATION_S
             continue
         filtered_startups.append(startup)
 
-    threshold = minimum_score
-    results = []
-    for startup in filtered_startups:
-        result = score_startup(challenge, startup)
-        if result["ai_match_score"] >= threshold:
-            results.append({"startup": startup_json(startup), **result})
-
-    results.sort(key=lambda item: item["ai_match_score"], reverse=True)
+    ranking = rank_startups(challenge, all_startups, filtered_startups, minimum_score, use_ai=use_ai)
+    results = [{"startup": startup_json(startup), **result} for startup, result in ranking["ranked"]]
     db.execute(delete(StartupMatch).where(StartupMatch.challenge_id == challenge_id))
     for item in results:
         breakdown = item["score_breakdown"]
@@ -1090,6 +1143,9 @@ def matches(challenge_id: int, minimum_score: float = Query(MIN_RECOMMENDATION_S
     return {
         "status": status,
         "message": message,
+        "matching_mode": ranking["matching_mode"],
+        "matching_engine": ranking["matching_engine"],
+        "fallback_reason": ranking["fallback_reason"],
         "problem_domain": sorted(_extract_required_domains(challenge)),
         "required_capabilities": coverage["required_capabilities"],
         "database_coverage_percentage": coverage["database_coverage_percentage"],
@@ -1290,15 +1346,13 @@ def update_milestone(pilot_id: int, milestone_id: int, status: str = Query(...),
 
 
 @app.post("/api/pilots/{pilot_id}/complete")
-def complete_demo_pilot(pilot_id: int, db: Session = Depends(get_db), _: str = Depends(require_role("pilot"))) -> dict:
+def complete_pilot(pilot_id: int, db: Session = Depends(get_db), _: str = Depends(require_role("pilot"))) -> dict:
     pilot = db.get(Pilot, pilot_id)
     if pilot is None:
         raise HTTPException(404, "Pilot not found")
     startup = db.get(Startup, pilot.startup_id)
     if startup is None:
         raise HTTPException(404, "Startup not found")
-    if not startup.data_source.lower().startswith("synthetic"):
-        raise HTTPException(403, "Manual completion is limited to synthetic demo pilots")
     if date.today() < pilot.end_date:
         raise HTTPException(409, "A pilot cannot be completed before its end date")
     incomplete_checkpoints = db.scalar(select(func.count(Checkpoint.id)).where(Checkpoint.pilot_id == pilot_id, Checkpoint.status.notin_(["COMPLETED", "VERIFIED"]))) or 0
@@ -1315,6 +1369,39 @@ def complete_demo_pilot(pilot_id: int, db: Session = Depends(get_db), _: str = D
     record_activity(db, "PILOT_COMPLETED", f"Pilot completed for challenge #{pilot.challenge_id}", challenge_id=pilot.challenge_id, pilot_id=pilot.id)
     db.commit()
     return get_pilot(pilot_id, db)
+
+
+@app.get("/api/pilots/{pilot_id}/data/template")
+def download_pilot_data_template(pilot_id: int, db: Session = Depends(get_db), _: User = Depends(authenticated_user)) -> PlainTextResponse:
+    pilot = db.get(Pilot, pilot_id)
+    if pilot is None:
+        raise HTTPException(404, "Pilot not found")
+    kpis = db.scalars(select(KPI).where(KPI.challenge_id == pilot.challenge_id).order_by(KPI.id)).all()
+    headers = ["date", *[kpi.name for kpi in kpis]]
+    sample_row = [date.today().isoformat(), *[str(kpi.target if kpi.target is not None else 0) for kpi in kpis]]
+    csv_body = ",".join(headers) + "\n" + ",".join(sample_row) + "\n"
+    return PlainTextResponse(
+        content=csv_body,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="pilot-{pilot_id}-kpi-template.csv"'},
+    )
+
+
+@app.post("/api/pilots/{pilot_id}/kpis/measurements")
+def record_kpi_measurement(pilot_id: int, payload: PilotKPIMeasurementInput, db: Session = Depends(get_db), _: str = Depends(require_role("pilot"))) -> dict:
+    pilot = db.get(Pilot, pilot_id)
+    if pilot is None:
+        raise HTTPException(404, "Pilot not found")
+    kpi = db.scalar(select(KPI).where(KPI.id == payload.kpi_id, KPI.challenge_id == pilot.challenge_id))
+    if kpi is None:
+        raise HTTPException(404, "KPI not found for this pilot")
+    db.execute(delete(PilotKPIData).where(PilotKPIData.pilot_id == pilot_id, PilotKPIData.kpi_id == kpi.id, PilotKPIData.date == payload.date))
+    entry = PilotKPIData(pilot_id=pilot_id, kpi_id=kpi.id, date=payload.date, value=float(payload.value), validated=True, source="manual_entry", notes=payload.notes.strip())
+    db.add(entry)
+    refresh_issues(pilot_id, db)
+    record_activity(db, "PILOT_DATA_UPLOADED", f"Measurement recorded for {kpi.name}: {payload.value}", challenge_id=pilot.challenge_id, pilot_id=pilot.id)
+    db.commit()
+    return {"pilot_id": pilot_id, "kpi_id": kpi.id, "date": payload.date, "value": float(payload.value), "source": "manual_entry"}
 
 
 @app.post("/api/pilots/{pilot_id}/data")
@@ -1401,7 +1488,9 @@ def pilot_kpis(pilot_id: int, db: Session = Depends(get_db)) -> list[dict]:
         raise HTTPException(404, "Pilot not found")
     result = []
     for kpi in db.scalars(select(KPI).where(KPI.challenge_id == pilot.challenge_id)):
-        values = db.scalars(select(PilotKPIData.value).where(PilotKPIData.pilot_id == pilot_id, PilotKPIData.kpi_id == kpi.id).order_by(PilotKPIData.date, PilotKPIData.id)).all()
+        rows = db.scalars(select(PilotKPIData).where(PilotKPIData.pilot_id == pilot_id, PilotKPIData.kpi_id == kpi.id).order_by(PilotKPIData.date, PilotKPIData.id)).all()
+        values = [row.value for row in rows]
+        sources = sorted({row.source for row in rows if row.source})
         current = values[-1] if values else None
         metrics = calculate_kpi_metrics(kpi.baseline, kpi.target, current, kpi.direction)
         result.append({
@@ -1421,6 +1510,9 @@ def pilot_kpis(pilot_id: int, db: Session = Depends(get_db)) -> list[dict]:
             "target_status": metrics["target_status"],
             "status": metrics["status"],
             "trend": values,
+            "sources": sources,
+            "measurement_count": len(rows),
+            "last_measured_at": rows[-1].date if rows else None,
         })
     return result
 
@@ -1649,20 +1741,64 @@ def evaluate_pilot(pilot_id: int, db: Session = Depends(get_db)) -> dict:
     achievements = [item["achievement_percentage"] for item in kpi_data if item["achievement_percentage"] is not None]
     kpi_score = round(sum(achievements) / len(achievements), 2) if achievements else 0
     milestone_score = round(pilot.milestones_completed / max(pilot.total_milestones, 1) * 100, 2)
-    data_quality_score = 100 if all(item["current_value"] is not None for item in kpi_data) else 50
-    operational_score = 100 if pilot.issues_flagged == 0 else 70
+    measured_count = sum(1 for item in kpi_data if item["current_value"] is not None)
+    data_quality_score = round(measured_count / max(len(kpi_data), 1) * 100, 2) if kpi_data else 50
+    operational_score = 100 if pilot.issues_flagged == 0 else max(40, 100 - pilot.issues_flagged * 15)
     overall_score = round(kpi_score * .5 + milestone_score * .15 + operational_score * .15 + data_quality_score * .2, 2)
-    evaluation = Evaluation(pilot_id=pilot_id, overall_score=overall_score, kpi_achievement_score=kpi_score, data_quality_score=data_quality_score, operational_score=operational_score, recommendation="SCALE_UP" if overall_score >= 80 else "RETEST" if overall_score >= 50 else "STOP", decision=None, ai_summary="Demo AI Analysis: decision support summary generated from synthetic KPI measurements and pilot operations. Government officials retain the final legal and procurement decision.")
+    recommendation = "SCALE_UP" if overall_score >= 80 else "RETEST" if overall_score >= 50 else "STOP"
+    challenge = db.get(Challenge, pilot.challenge_id)
+    startup = db.get(Startup, pilot.startup_id)
+    summary_result = evaluate_pilot_summary({
+        "challenge_title": challenge.title if challenge else f"Challenge #{pilot.challenge_id}",
+        "startup_name": startup.startup_name if startup else f"Startup #{pilot.startup_id}",
+        "overall_score": overall_score,
+        "kpi_achievement_score": kpi_score,
+        "milestone_achievement_score": milestone_score,
+        "data_quality_score": data_quality_score,
+        "operational_score": operational_score,
+        "recommendation": recommendation,
+        "milestones_completed": pilot.milestones_completed,
+        "total_milestones": pilot.total_milestones,
+        "open_issues": pilot.issues_flagged,
+        "kpis": [
+            {
+                "name": item["name"],
+                "baseline": item["baseline"],
+                "target": item["target"],
+                "current_value": item["current_value"],
+                "unit": item["unit"],
+                "achievement_percentage": item["achievement_percentage"],
+                "target_status": item["target_status"],
+                "sources": item.get("sources", []),
+            }
+            for item in kpi_data
+        ],
+    })
+    evaluation = Evaluation(
+        pilot_id=pilot_id,
+        overall_score=overall_score,
+        kpi_achievement_score=kpi_score,
+        data_quality_score=data_quality_score,
+        operational_score=operational_score,
+        recommendation=recommendation,
+        decision=None,
+        ai_summary=summary_result["ai_summary"],
+        evaluation_mode=summary_result["evaluation_mode"],
+    )
     db.add(evaluation)
     pilot.status = "COMPLETED"
     record_activity(db, "EVALUATION_SUBMITTED", f"Final evaluation submitted for pilot #{pilot.id}", challenge_id=pilot.challenge_id, pilot_id=pilot.id)
     db.commit()
     db.refresh(evaluation)
-    return evaluation_json(evaluation, milestone_score)
+    payload = evaluation_json(evaluation, milestone_score)
+    payload["key_findings"] = summary_result.get("key_findings", [])
+    payload["risk_factors"] = summary_result.get("risk_factors", [])
+    payload["fallback_reason"] = summary_result.get("fallback_reason")
+    return payload
 
 
 def evaluation_json(evaluation: Evaluation, milestone_score: float | None = None) -> dict:
-    return {"id": evaluation.id, "pilot_id": evaluation.pilot_id, "overall_score": evaluation.overall_score, "kpi_achievement_score": evaluation.kpi_achievement_score, "milestone_achievement_score": milestone_score, "data_quality_score": evaluation.data_quality_score, "operational_score": evaluation.operational_score, "recommendation": evaluation.recommendation, "decision": evaluation.decision, "decision_at": evaluation.decision_at, "decision_comments": evaluation.decision_comments, "ai_summary": evaluation.ai_summary}
+    return {"id": evaluation.id, "pilot_id": evaluation.pilot_id, "overall_score": evaluation.overall_score, "kpi_achievement_score": evaluation.kpi_achievement_score, "milestone_achievement_score": milestone_score, "data_quality_score": evaluation.data_quality_score, "operational_score": evaluation.operational_score, "recommendation": evaluation.recommendation, "decision": evaluation.decision, "decision_at": evaluation.decision_at, "decision_comments": evaluation.decision_comments, "ai_summary": evaluation.ai_summary, "evaluation_mode": getattr(evaluation, "evaluation_mode", "fallback") or "fallback"}
 
 
 @app.get("/api/reports")
@@ -1689,6 +1825,7 @@ def list_reports(db: Session = Depends(get_db), _: str = Depends(require_role("g
             "overall_score": evaluation.overall_score,
             "recommendation": evaluation.recommendation,
             "decision": evaluation.decision,
+            "evaluation_mode": getattr(evaluation, "evaluation_mode", "fallback") or "fallback",
             "evaluated_at": evaluation.evaluated_at,
             "decision_at": evaluation.decision_at,
             "completion_date": pilot.end_date,

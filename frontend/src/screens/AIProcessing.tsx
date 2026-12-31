@@ -11,8 +11,9 @@ const S = {
 interface Props { onNavigate: (s: Screen) => void; challengeId: number; }
 
 export default function AIProcessing({ onNavigate, challengeId }: Props) {
-  const [challenge, setChallenge] = useState<{ title: string; problem_description: string; department: string; location: string; expected_outcome: string; budget: number; pilot_duration: number; kpis: { id: number }[] } | null>(null);
+  const [challenge, setChallenge] = useState<{ title: string; problem_description: string; department: string; location: string; expected_outcome: string; budget: number; pilot_duration: number; ai_generated?: boolean; kpis: { id: number }[] } | null>(null);
   const [matchCount, setMatchCount] = useState(0);
+  const [matchingEngine, setMatchingEngine] = useState("");
   const [readinessCompleted, setReadinessCompleted] = useState(0);
   const [readinessTotal, setReadinessTotal] = useState(9);
   const [error, setError] = useState("");
@@ -25,6 +26,7 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
     ]).then(([challengeDetails, matches, readiness]) => {
       setChallenge(challengeDetails);
       setMatchCount(matches.recommended_startups.length + matches.partial_matches.length);
+      setMatchingEngine(matches.matching_engine || "");
       setReadinessCompleted(readiness.completed);
       setReadinessTotal(readiness.total);
     }).catch(() => setError("Unable to load AI processing status."));
@@ -66,6 +68,18 @@ export default function AIProcessing({ onNavigate, challengeId }: Props) {
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, color: "#111827", margin: "0 0 8px" }}>AI Processing Live</h1>
           <p style={{ fontSize: 14, color: "#6B7280", margin: 0 }}>{challenge?.title || "Our AI engine is analyzing your problem and generating a tailored innovation challenge"}</p>
+          {challenge && (
+            <div style={{ marginTop: 10, display: "inline-flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 99, background: challenge.ai_generated ? "#ECFDF5" : "#FFFBEB", color: challenge.ai_generated ? "#047857" : "#B45309", border: `1px solid ${challenge.ai_generated ? "#A7F3D0" : "#FDE68A"}` }}>
+                {challenge.ai_generated ? "AI-Powered Analysis" : "Deterministic Fallback Analysis"}
+              </span>
+              {matchingEngine && (
+                <span style={{ fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 99, background: "#EEF0FF", color: "#5B4DFF", border: "1px solid #C7C0FF" }}>
+                  {matchingEngine}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>

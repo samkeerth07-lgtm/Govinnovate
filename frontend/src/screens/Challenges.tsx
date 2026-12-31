@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Screen } from "../App";
+import type { NavigateOptions, Screen } from "../App";
 import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
@@ -11,7 +11,7 @@ const S = {
 
 type Challenge = { id: number; title: string; department: string; location: string; status: string; budget: number; pilot_duration: number; created_at?: string; pilot_count?: number };
 
-interface Props { onNavigate: (screen: Screen) => void; onSelectChallenge: (challengeId: number) => void; }
+interface Props { onNavigate: (screen: Screen, options?: NavigateOptions) => void; onSelectChallenge: (challengeId: number) => void; initialStatusFilter?: string; }
 
 const filters = [
   { label: "All", value: "ALL" },
@@ -25,10 +25,6 @@ function formatStatus(status: string) {
   return status.replaceAll("_", " ");
 }
 
-function formatBudget(budget: number) {
-  return `INR ${(budget / 100000).toLocaleString("en-IN")}L`;
-}
-
 function formatDuration(days: number) {
   const months = days / 30;
   return `${Number.isInteger(months) ? months : months.toFixed(1)} Months`;
@@ -38,13 +34,17 @@ function canDiscover(status: string) {
   return ["READY", "PUBLISHED", "PILOT_ACTIVE"].includes(status);
 }
 
-export default function Challenges({ onNavigate, onSelectChallenge }: Props) {
+export default function Challenges({ onNavigate, onSelectChallenge, initialStatusFilter = "ALL" }: Props) {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter || "ALL");
+  }, [initialStatusFilter]);
 
   function loadChallenges() {
     setLoading(true);
@@ -68,12 +68,12 @@ export default function Challenges({ onNavigate, onSelectChallenge }: Props) {
 
   function openDetails(challengeId: number) {
     onSelectChallenge(challengeId);
-    onNavigate("challenge-output");
+    onNavigate("challenge-output", { challengeId });
   }
 
   function discoverStartups(challengeId: number) {
     onSelectChallenge(challengeId);
-    onNavigate("startup-discovery");
+    onNavigate("startup-discovery", { challengeId, directoryMode: false });
   }
 
   async function deleteDraft(challengeId: number) {
@@ -141,8 +141,7 @@ export default function Challenges({ onNavigate, onSelectChallenge }: Props) {
               <div><strong style={{ color: "#374151" }}>Location:</strong> {challenge.location}</div>
               <div><strong style={{ color: "#374151" }}>Pilots:</strong> {challenge.pilot_count ?? 0}</div>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: "auto" }}>
-              <div style={{ padding: 10, background: "#F9FAFB", borderRadius: 8 }}><div style={{ fontSize: 11, color: "#6B7280" }}>Budget</div><div style={{ fontSize: 14, fontWeight: 700, color: "#111827" }}>{formatBudget(challenge.budget)}</div></div>
+            <div style={{ marginTop: "auto" }}>
               <div style={{ padding: 10, background: "#F9FAFB", borderRadius: 8 }}><div style={{ fontSize: 11, color: "#6B7280" }}>Pilot Duration</div><div style={{ fontSize: 14, fontWeight: 700, color: "#111827" }}>{formatDuration(challenge.pilot_duration)}</div></div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
