@@ -4,8 +4,8 @@ import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
 const S = {
-  page: { padding: "32px 32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
 };
 
 interface Props { onNavigate: (s: Screen) => void; pilotId: number; }

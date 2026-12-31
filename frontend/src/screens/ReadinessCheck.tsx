@@ -4,8 +4,8 @@ import BackButton from "../components/BackButton";
 import { api } from "../lib/api";
 
 const S = {
-  page: { padding: "32px 32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
 };
 
 interface Props { onNavigate: (s: Screen) => void; challengeId: number; }
@@ -99,12 +99,11 @@ export default function ReadinessCheck({ onNavigate, challengeId }: Props) {
             );
           })}
 
-          <div style={{ paddingTop: 20, borderTop: "1px solid #F3F4F6", display: "flex", gap: 12 }}>
-            <button onClick={() => onNavigate("challenge-output")} style={{ background: "#F3F4F6", color: "#374151", border: "none", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>
+          <div style={{ paddingTop: 20, borderTop: "1px solid #E4E4E0", display: "flex", gap: 10 }}>
+            <button onClick={() => onNavigate("challenge-output")} className="gi-btn-secondary">
               ← Back
             </button>
-            <button disabled={!canPublish || publishing} onClick={publish} style={{ background: canPublish ? "#10B981" : "#D1D5DB", color: "#fff", border: "none", borderRadius: 8, padding: "12px 28px", fontSize: 14, fontWeight: 700, cursor: canPublish ? "pointer" : "not-allowed", fontFamily: "'Inter', sans-serif", display: "flex", alignItems: "center", gap: 8 }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <button disabled={!canPublish || publishing} onClick={publish} className="gi-btn-primary">
               {publishing ? "Publishing..." : "Publish Challenge"}
             </button>
           </div>

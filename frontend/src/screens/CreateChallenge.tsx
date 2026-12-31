@@ -3,10 +3,10 @@ import type { NavigateOptions, Screen } from "../App";
 import { api } from "../lib/api";
 
 const S = {
-  page: { padding: "32px 32px", minHeight: "100%" } as React.CSSProperties,
-  card: { background: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" } as React.CSSProperties,
-  label: { fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6, display: "block" } as React.CSSProperties,
-  input: { width: "100%", padding: "10px 14px", border: "1px solid #E5E7EB", borderRadius: 8, fontSize: 14, color: "#111827", fontFamily: "'Inter', sans-serif", outline: "none", background: "#fff" } as React.CSSProperties,
+  page: { padding: "28px 36px 48px", maxWidth: 1380, margin: "0 auto", minHeight: "100%" } as React.CSSProperties,
+  card: { background: "#fff", borderRadius: 8, border: "1px solid var(--gi-border)", boxShadow: "var(--gi-shadow-sm)" } as React.CSSProperties,
+  label: { fontSize: 12.5, fontWeight: 600, color: "#141413", marginBottom: 6, display: "block" } as React.CSSProperties,
+  input: { width: "100%", padding: "9px 12px", border: "1px solid #CECEC7", borderRadius: 6, fontSize: 13.5, color: "#141413", outline: "none", background: "#fff" } as React.CSSProperties,
 };
 
 interface Props { onNavigate: (s: Screen, options?: NavigateOptions) => void; onSelectChallenge: (challengeId: number) => void; }
@@ -136,12 +136,12 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
                     aria-pressed={selectedTags.includes(tag)}
                     style={{
                       fontSize: 12,
-                      background: selectedTags.includes(tag) ? "#EEF0FF" : "#F3F4F6",
-                      color: selectedTags.includes(tag) ? "#5B4DFF" : "#6B7280",
-                      padding: "5px 12px",
-                      borderRadius: 99,
-                      border: selectedTags.includes(tag) ? "1px solid #C7C0FF" : "1px solid transparent",
-                      fontWeight: 600,
+                      background: selectedTags.includes(tag) ? "#EBF3F5" : "#F7F7F5",
+                      color: selectedTags.includes(tag) ? "#0F4C5C" : "#52524E",
+                      padding: "5px 10px",
+                      borderRadius: 5,
+                      border: selectedTags.includes(tag) ? "1px solid #0F4C5C" : "1px solid #E4E4E0",
+                      fontWeight: 500,
                       cursor: "pointer",
                     }}
                   >
@@ -156,16 +156,13 @@ export default function CreateChallenge({ onNavigate, onSelectChallenge }: Props
             <button
               onClick={generateChallenge}
               disabled={submitting}
-              style={{
-                background: "#5B4DFF", color: "#fff", border: "none", borderRadius: 8,
-                padding: "12px 28px", fontSize: 14, fontWeight: 700, cursor: "pointer",
-                fontFamily: "'Inter', sans-serif", display: "flex", alignItems: "center", gap: 8,
-              }}
+              className="gi-btn-primary"
+              style={{ padding: "12px 24px", fontSize: 14 }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 8v4l3 3"/><circle cx="18" cy="6" r="3"/></svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 8v4l3 3"/><circle cx="18" cy="6" r="3"/></svg>
               {submitting ? "Saving Challenge..." : "Generate Challenge with AI"}
             </button>
-            <button onClick={saveDraft} disabled={submitting} style={{ background: "#F3F4F6", color: "#374151", border: "none", borderRadius: 8, padding: "12px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}>
+            <button onClick={saveDraft} disabled={submitting} className="gi-btn-secondary" style={{ padding: "12px 20px", fontSize: 14 }}>
               Save Draft
             </button>
             {error && <div style={{ color: "#B91C1C", fontSize: 12, alignSelf: "center" }}>{error}</div>}

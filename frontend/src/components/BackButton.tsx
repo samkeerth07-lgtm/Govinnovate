@@ -7,9 +7,21 @@ export default function BackButton({ onNavigate, screen }: Props) {
     <button
       type="button"
       onClick={() => onNavigate(screen)}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: 0, marginBottom: 14, border: "none", background: "transparent", color: "#6B7280", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter', sans-serif" }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "4px 0",
+        marginBottom: 14,
+        border: "none",
+        background: "transparent",
+        color: "#52524E",
+        fontSize: 12.5,
+        fontWeight: 500,
+        cursor: "pointer",
+      }}
     >
-      <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>←</span>
+      <span aria-hidden="true" style={{ fontSize: 14, lineHeight: 1 }}>←</span>
       Back
     </button>
   );

@@ -8,9 +8,9 @@ type User = { id: number; external_id: string; full_name: string; email: string;
 type SettingsData = { user: User; new_pilot_alerts: boolean; pilot_completed_alerts: boolean; checkpoint_alerts: boolean; evidence_alerts: boolean; kpi_alerts: boolean; issue_alerts: boolean; report_alerts: boolean; system_notifications: boolean; language: string; theme: "light" | "dark" | "system"; dashboard_view: "cards" | "list"; default_sort: string; text_size: string; high_contrast: boolean; text_spacing: boolean; reduced_motion: boolean; speech_enabled: boolean; data_sharing_enabled: boolean };
 type Activity = { id: number; action: string; message: string; pilot_id: number | null; challenge_id: number | null; timestamp: string };
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #E5E7EB", borderRadius: 10, padding: 24, boxShadow: "0 1px 4px rgba(0,0,0,.04)" };
-const input: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #D1D5DB", borderRadius: 7, color: "#111827", background: "#fff" };
-const button: React.CSSProperties = { border: 0, borderRadius: 7, padding: "10px 16px", background: "#5B4DFF", color: "#fff", fontWeight: 700, cursor: "pointer" };
+const card: React.CSSProperties = { background: "#fff", border: "1px solid var(--gi-border)", borderRadius: 8, padding: 24, boxShadow: "var(--gi-shadow-sm)" };
+const input: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: "9px 12px", border: "1px solid #CECEC7", borderRadius: 6, color: "#141413", background: "#fff" };
+const button: React.CSSProperties = { border: 0, borderRadius: 6, padding: "9px 16px", background: "#0F4C5C", color: "#fff", fontWeight: 500, cursor: "pointer" };
 
 export default function Settings({ onNavigate, onUserUpdated }: Props) {
   const [settings, setSettings] = useState<SettingsData | null>(null);
